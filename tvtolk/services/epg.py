@@ -25,14 +25,14 @@ in a TV magazine. The user token reaches it only to satisfy the API.
 from __future__ import annotations
 
 import datetime
-from dataclasses import asdict
 import html
 import threading
 import time
+from dataclasses import asdict
 
-from ..domain.models import Channel, EpgEntry
+from ..domain.models import EpgEntry
 from ..ports import Catalogue, NlzietApi, Store
-from ..services.session import SessionService
+from .session import SessionService
 
 # The guide changes on the scale of a schedule edit, not a stream poll. Two
 # hours means a player that refreshes a few times a day almost always hits the
@@ -71,7 +71,7 @@ def _xmltv_time(iso: str) -> str:
     except (TypeError, ValueError):
         return ""
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=datetime.timezone.utc)
+        dt = dt.replace(tzinfo=datetime.UTC)
     return dt.strftime("%Y%m%d%H%M%S %z")
 
 
@@ -108,6 +108,12 @@ class EpgService:
             doc = self._build(refresh=force)
             self._cache = (now, doc)
             return doc
+
+    def invalidate(self) -> None:
+        """Rebuild the document from stored rows on the next read (after a
+        settings change: other channels or days). Costs NLZiet nothing."""
+        with self._lock:
+            self._cache = None
 
     def sync(self) -> None:
         """Refresh guide rows past their lifetime and rebuild the document."""
@@ -203,7 +209,7 @@ class EpgService:
         if self._store is not None:
             self._store.delete_prefix_except(
                 "epg:", {f"epg:{cid}:{d}" for cid in channels for d in dates})
-        for cid, ch in channels.items():
+        for cid in channels:
             for date in dates:
                 ttl = TODAY_TTL if date == dates[0] else LATER_TTL
                 cached = self._row(cid, date)

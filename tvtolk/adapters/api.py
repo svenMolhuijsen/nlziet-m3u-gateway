@@ -70,17 +70,18 @@ class HttpNlzietApi(NlzietApi):
         self._base = base.rstrip("/")
         self._app = app_base.rstrip("/")
         self._timeout = timeout
+        self._calls = ("", 0)  # (date, count): what the settings page shows
 
     # -- internals ----------------------------------------------------------
 
     def calls_today(self) -> int:
         """How many API calls this process made today (for the settings page)."""
-        day, count = getattr(self, "_calls", ("", 0))
+        day, count = self._calls
         return count if day == datetime.date.today().isoformat() else 0
 
     def _get(self, path: str, token: str) -> dict | list:
         today = datetime.date.today().isoformat()
-        day, count = getattr(self, "_calls", ("", 0))
+        day, count = self._calls
         self._calls = (today, count + 1 if day == today else 1)
         req = urllib.request.Request(
             f"{self._base}{path}",
@@ -103,12 +104,12 @@ class HttpNlzietApi(NlzietApi):
             body = err.read().decode("utf-8", "replace")
             # 401 is not a generic failure: it means "get a new token", and
             # the service layer acts on that distinction. Keep the status.
-            raise ApiError(err.code, path, body)
+            raise ApiError(err.code, path, body) from err
         except (urllib.error.URLError, TimeoutError) as err:
             # No status to report: the service turns this into a 503, but it
             # must not look like an auth failure or we would re-login on a
             # flaky wifi hiccup.
-            raise ApiError(0, path, str(err))
+            raise ApiError(0, path, str(err)) from err
 
     # -- port ---------------------------------------------------------------
 
@@ -135,7 +136,7 @@ class HttpNlzietApi(NlzietApi):
         entry = rows[0]
         chosen = _pick_live(
             entry.get("programLocations") or [],
-            datetime.datetime.now(datetime.timezone.utc),
+            datetime.datetime.now(datetime.UTC),
         )
         if not chosen:
             raise ApiError(200, "epg/live", f"no program on air for {channel_id}")

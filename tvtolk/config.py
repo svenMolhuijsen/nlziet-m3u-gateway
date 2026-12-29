@@ -77,7 +77,7 @@ class Settings:
         return f"{self.id_base.rstrip('/')}/device?user_code={{code}}"
 
     @classmethod
-    def from_env(cls) -> "Settings":
+    def from_env(cls) -> Settings:
         here = Path(__file__).resolve().parent
         return cls(
             # 0.0.0.0 on purpose: the point is other machines on the LAN/tailnet.

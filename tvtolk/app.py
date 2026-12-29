@@ -25,15 +25,15 @@ from .adapters.relay import HttpRelay
 from .adapters.store import SqliteStore
 from .adapters.tokens import FileTokenStore
 from .config import Settings
+from .services.credentials import XtreamCredentials
+from .services.epg import EpgService
 from .services.pairing import EXPIRED, FAILED, PAIRED, PairingService
 from .services.playback import PlaybackService
 from .services.profile import ProfileSessions
 from .services.session import SessionService
-from .services.transport import TransportService
-from .services.credentials import XtreamCredentials
 from .services.settings import AppSettings, ArrangedCatalogue, SyncState
+from .services.transport import TransportService
 from .services.vod import IdMap, VodService
-from .web.epg import EpgService
 from .web.server import Router, build_router, make_server, server_context
 from .web.stream import PairingStream
 
@@ -53,6 +53,8 @@ class App:
         router: Router,
         epg: EpgService | None = None,
         vod: VodService | None = None,
+        app_settings: AppSettings | None = None,
+        sync_state: SyncState | None = None,
     ) -> None:
         self.settings = settings
         self.session = session
@@ -64,6 +66,8 @@ class App:
         self.router = router
         self.epg = epg
         self.vod = vod
+        self.app_settings = app_settings or AppSettings(None)
+        self.sync_state = sync_state
 
 
 def pair(settings: Settings) -> int:
@@ -203,17 +207,15 @@ def build(settings: Settings) -> App:
         api=api,
     )
     app = App(settings, session, profiles, playback, transport, pairing, stream, router,
-              epg, vod)
-    app.app_settings = app_settings
+              epg, vod, app_settings=app_settings, sync_state=sync_state)
     sync_state.runner = lambda: sync_once(app)
-    app.sync_state = sync_state
     return app
 
 
 SYNC_EVERY = 60 * 60
 
 
-def sync_once(app: "App") -> None:
+def sync_once(app: App) -> None:
     """One pass of the background sync: refresh whatever is past its lifetime.
 
     Each part decides for itself whether it is due (catalogue daily, today's
@@ -234,12 +236,11 @@ def sync_once(app: "App") -> None:
             app.epg.sync()
         except Exception as err:  # noqa: BLE001
             print(f"sync: guide failed: {err}", flush=True)
-    state = getattr(app, "sync_state", None)
-    if state is not None:
-        state.mark()
+    if app.sync_state is not None:
+        app.sync_state.mark()
 
 
-def sync_forever(app: "App", every: int = SYNC_EVERY) -> None:
+def sync_forever(app: App, every: int = SYNC_EVERY) -> None:
     while True:
         sync_once(app)
         time.sleep(every)

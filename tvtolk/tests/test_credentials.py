@@ -8,8 +8,8 @@ import unittest
 from tvtolk.adapters.store import MemoryStore
 from tvtolk.services import credentials as cred_mod
 from tvtolk.services.credentials import CredentialError, XtreamCredentials
-from tvtolk.tests.test_vod import Relay, StubPlayback, service
 from tvtolk.services.transport import TransportService
+from tvtolk.tests.test_vod import Relay, StubPlayback, service
 from tvtolk.web.server import Request, build_router
 
 cred_mod.ITERATIONS = 1_000  # fast tests; the format stores its own count

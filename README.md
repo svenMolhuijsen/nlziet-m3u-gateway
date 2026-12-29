@@ -485,11 +485,13 @@ ffmpeg (the encoder is replaced by a fake runner). From the repository root:
 python -m unittest discover -s tvtolk/tests -t .
 ```
 
-109 tests cover the layer boundaries, token renewal, manifest rewriting, the
-router, the pairing state machine, the QR/PNG encoders, the HLS playlist and the
-M3U checker. The QR digest pinned in `test_qr.py` was decoded with an
-independent implementation (jsQR) before it was pinned; that decoder is a local
-verification harness, not a dependency of the daemon.
+About 250 tests cover the layer boundaries (enforced by `test_architecture.py`),
+token renewal, manifest rewriting, the router and the socket server, the HTTP
+adapters against a real local server, the composition root, pairing, catch-up,
+settings, the QR/PNG encoders and the M3U checker. CI runs ruff, the tests on
+Python 3.12 and 3.13, and fails below 85 % coverage. The QR digest pinned in
+`test_qr.py` was decoded with an independent implementation (jsQR) before it was
+pinned; that decoder is a local verification harness, not a dependency.
 
 ## Docker
 
@@ -577,21 +579,20 @@ Notes worth knowing:
 ## Layers
 
 ```
-domain/     frozen values and errors; imports nothing
-ports.py    Protocols: what services may depend on
-adapters/   network/disk only: api, identity, relay, tokens, catalog
-services/   orchestration: session, profile, playback, transport, pairing
-web/        routing, HTML, M3U, QR, the pairing card and its HLS clip
-tools/      local M3U checker (development only; the daemon never imports it)
-app.py      composition root; the only file that knows every layer
+domain/       frozen values and errors; imports nothing
+ports.py      Protocols: what services may depend on
+adapters/     network/disk only: api, identity, relay, tokens, catalog, store
+services/     the rules: session, profile, playback, transport, pairing, guide,
+              on-demand catalogue, settings, Xtream login
+web/          http.py (router), routes/ (one module per area), output formats,
+              static/ (the page: index.html, style.css, app.js), QR and card
+tools/        local M3U checker (development only; the daemon never imports it)
+app.py        composition root; the only file that knows every layer
 ```
 
-Services never import adapters. There is one `SessionProvider` — the
-device-paired session that renews itself — and it is wired in `app.py`; a test
-double satisfies the same port without touching any lower layer. Pairing lives
-in a service rather than in a route because the code has a lifetime and the
-wait outlives any request: the CLI and the page drive the same state machine,
-one of them just prints instead of drawing.
+Services never import adapters, and `tests/test_architecture.py` fails the build
+if an import points the wrong way. See [docs/architecture.md](docs/architecture.md)
+for the diagram, the request flow and where new features go.
 
 ## Limits, honestly
 

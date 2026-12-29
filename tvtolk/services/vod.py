@@ -160,7 +160,7 @@ class _Catalogue:
         }
 
     @classmethod
-    def load(cls, built_at: float, data: dict) -> "_Catalogue":
+    def load(cls, built_at: float, data: dict) -> _Catalogue:
         titles = [VodTitle(**{**t, "categories": tuple(t["categories"])})
                   for t in data.get("titles", [])]
         series = [VodSeries(**{**s, "categories": tuple(s["categories"])})

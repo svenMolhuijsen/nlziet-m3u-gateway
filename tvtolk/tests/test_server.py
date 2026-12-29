@@ -217,12 +217,34 @@ class SetupRouteTests(unittest.TestCase):
         self.assertEqual(reply.headers["location"], "/#apps")
 
     def test_front_page_carries_the_app_table(self):
-        from tvtolk.web.player import player_page
+        from tvtolk.web.player import page_sources
 
-        page = player_page()
+        page = page_sources()
         for app in ("Kodi", "OTT Navigator", "TiviMate", "OpenTV", "IPTVnator"):
             self.assertIn(app, page)
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StaticFileTests(unittest.TestCase):
+    """The page's own files: served with their type, and nothing else on disk."""
+
+    def setUp(self):
+        self.router = build_router(catalogue=None, playback=None, session=None, profiles=None,
+                                   transport=None, debug=False)
+
+    def get(self, path):
+        return self.router.dispatch(Request(method="GET", path=path, raw_path=path, query={},
+                                            headers={"host": "tv.local"}, body=b""))
+
+    def test_page_script_and_style_are_served(self):
+        page = self.get("/")
+        self.assertIn(b'<script src="/static/app.js"></script>', page.body)
+        self.assertEqual(self.get("/static/app.js").headers["content-type"], "text/javascript; charset=utf-8")
+        self.assertEqual(self.get("/static/style.css").headers["content-type"], "text/css; charset=utf-8")
+
+    def test_only_the_listed_files(self):
+        for path in ("/static/other.js", "/static/../config.py", "/static/index.html", "/static/%2e%2e.js"):
+            self.assertEqual(self.get(path).status, 404, path)

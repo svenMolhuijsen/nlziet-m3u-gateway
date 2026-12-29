@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Callable
+from collections.abc import Callable
 
 from ..domain.errors import LoginError
 from ..ports import DevicePairing, TokenStore

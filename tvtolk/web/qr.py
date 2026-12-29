@@ -205,7 +205,9 @@ class _Grid:
             rem = (rem << 1) ^ ((rem >> 9) * 0x537)
         bits = (data << 10 | rem) ^ 0x5412
 
-        bit = lambda i: bool((bits >> i) & 1)
+        def bit(i: int) -> bool:
+            return bool((bits >> i) & 1)
+
         for i in range(6):
             self.set(i, 8, bit(i))
         self.set(7, 8, bit(6))
@@ -290,7 +292,7 @@ class _Grid:
         return self.dark
 
     def columns(self) -> list[list[bool]]:
-        return [list(col) for col in zip(*self.dark)]
+        return [list(col) for col in zip(*self.dark, strict=True)]
 
 
 _MASKS = {

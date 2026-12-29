@@ -10,12 +10,12 @@ import json
 import re
 import unittest
 
-from tvtolk.web.player import player_page
+from tvtolk.web.player import page_sources
 
 
 class PageI18nTests(unittest.TestCase):
     def setUp(self):
-        self.page = player_page()
+        self.page = page_sources()
         match = re.search(r"const EN = (\{.*?\n\});", self.page, re.S)
         self.assertIsNotNone(match, "no EN table in the page")
         self.en = json.loads(match.group(1))

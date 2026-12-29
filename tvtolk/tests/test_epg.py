@@ -12,7 +12,7 @@ from __future__ import annotations
 import unittest
 
 from tvtolk.domain.models import Channel, EpgEntry
-from tvtolk.web.epg import EpgService, _xmltv_time
+from tvtolk.services.epg import EpgService, _xmltv_time
 from tvtolk.web.player import playlist
 from tvtolk.web.server import Request, build_router
 
@@ -211,7 +211,7 @@ class EpgRowCacheTests(unittest.TestCase):
     """Rebuilding the document only re-asks NLZiet for stale days."""
 
     def _service(self, calls, now, store=None):
-        from tvtolk.web import epg as epg_mod
+        from tvtolk.services import epg as epg_mod
 
         class Api:
             def epg(self, access, cid, date):
@@ -231,7 +231,7 @@ class EpgRowCacheTests(unittest.TestCase):
                                   days=3, clock=lambda: now[0], store=store)
 
     def test_reads_never_refresh_only_sync_does(self):
-        from tvtolk.web import epg as epg_mod
+        from tvtolk.services import epg as epg_mod
 
         calls: list = []
         now = [1_000_000.0]
@@ -247,7 +247,7 @@ class EpgRowCacheTests(unittest.TestCase):
         self.assertEqual(len(calls), 6)           # and leaves fresh ones alone
 
     def test_sync_refreshes_today_more_often(self):
-        from tvtolk.web import epg as epg_mod
+        from tvtolk.services import epg as epg_mod
 
         calls: list = []
         now = [1_000_000.0]

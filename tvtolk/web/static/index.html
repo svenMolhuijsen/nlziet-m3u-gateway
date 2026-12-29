@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d10">
+<title>TVtolk · NLZiet</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark">T</span>TVtolk <small>voor NLZiet</small></div>
+  <div class="spacer"></div>
+  <span class="pill" id="sessionpill"><span class="dot" id="sessiondot"></span><span id="sessiontext">verbinden…</span></span>
+  <nav><button class="lang" id="langtoggle" type="button">EN</button><a href="#apps" data-i18n="t0" id="appslink">Alle apps</a><a href="#instellingen" data-i18n="t43" id="settingslink">Instellingen</a></nav>
+</header>
+<main>
+  <section id="settingsview" aria-label="Instellingen"></section>
+  <section id="pairing" hidden>
+    <div class="card">
+      <div>
+        <h2 data-i18n="t1">Koppel TVtolk aan NLZiet</h2>
+        <p id="pairhint">koppelcode ophalen…</p>
+        <ol class="steps">
+          <li data-i18n="t2"><b>1</b><span>Scan de QR-code met je telefoon, of open <strong>id.nlziet.nl/device</strong>.</span></li>
+          <li data-i18n="t3"><b>2</b><span>Log in met je <strong>NLZiet-account</strong>.</span></li>
+          <li data-i18n="t4"><b>3</b><span>Vul deze code in en bevestig. Deze pagina gaat daarna vanzelf verder.</span></li>
+        </ol>
+        <p id="paircode" aria-live="polite"></p>
+        <div class="actions">
+          <a class="btn primary" id="pairopen" target="_blank" rel="noreferrer" hidden>Open id.nlziet.nl</a>
+          <button class="btn" id="pairretry" hidden data-i18n="t5">Opnieuw proberen</button>
+          <span id="pairstate"></span>
+        </div>
+      </div>
+      <div class="qr">
+        <div id="qrbox" hidden><img id="qrimg" alt="QR-code met de koppelcode" width="240" height="240"></div>
+        <small data-i18n="t6">scan met de camera van je telefoon</small>
+        <a id="pairlink" target="_blank" rel="noreferrer"></a>
+      </div>
+    </div>
+  </section>
+
+  <div class="guide">
+    <div class="warnbox" id="httpwarn" hidden>
+      <b data-i18n="t7">Deze pagina is niet beveiligd (http)</b>
+      <p data-i18n="t8">Je opent TVtolk via <code id="httpseen"></code>. Kijken in de browser werkt daardoor niet: browsers spelen Widevine alleen af via <strong>https</strong>. Tv-apps zoals OpenTV en Kodi werken wel gewoon. Wil je ook in de browser kijken? Open deze pagina via een https-adres, bijvoorbeeld je Tailscale-adres (zie stap 2).</p>
+    </div>
+    <section class="hello">
+      <h2 data-i18n="t9">Gelukt, NLZiet is gekoppeld</h2>
+      <p data-i18n="t10">Rechts speelt een voorbeeld zonder geluid. Hieronder zet je in drie stappen je eigen tv-app of speler op.</p>
+      <figure class="schemafig"><svg class="schema" viewBox="0 52 900 243" role="img" aria-label="Schema: NLZiet, deze server en je tv"><defs><linearGradient id="gPink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5aa8"/><stop offset="1" stop-color="#e6007e"/></linearGradient><linearGradient id="gOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb547"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient><linearGradient id="gScreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a3d"/><stop offset=".55" stop-color="#7a3fd1"/><stop offset="1" stop-color="#2f4f9e"/></linearGradient></defs><ellipse cx="150" cy="216" rx="92" ry="16" fill="#000" opacity=".35"/><ellipse cx="450" cy="216" rx="100" ry="16" fill="#000" opacity=".35"/><ellipse cx="760" cy="216" rx="108" ry="16" fill="#000" opacity=".35"/><polygon points="89.4,187.0 150.0,222.0 150.0,192.0 89.4,157.0" fill="#0d0d0d"/><polygon points="150.0,222.0 210.6,187.0 210.6,157.0 150.0,192.0" fill="#1a1a1a"/><polygon points="150.0,192.0 210.6,157.0 150.0,122.0 89.4,157.0" fill="url(#gPink)"/><polyline points="89.4,157.0 150.0,192.0 210.6,157.0" fill="none" stroke="#ff5aa8" stroke-width="2"/><text transform="matrix(0.866 -0.5 0.866 0.5 150.0 157.0)" y="5" class="nlz" text-anchor="middle">NLZIET</text><g class="hum"><polygon points="382.5,183.0 450.0,222.0 450.0,152.0 382.5,113.0" fill="#3a2117"/><polygon points="450.0,222.0 517.5,183.0 517.5,113.0 450.0,152.0" fill="#4c2a1b"/><polygon points="450.0,152.0 517.5,113.0 450.0,74.0 382.5,113.0" fill="url(#gOrange)"/><g transform="matrix(0.866 -0.5 0 1 450.0 222.0)"><g transform="translate(27 -40)"><g class="cog"><polygon points="13.0,-2.5 16.9,-1.8 16.9,1.8 13.0,2.5 12.0,5.6 14.7,8.5 12.6,11.4 9.1,9.7 6.4,11.6 6.9,15.5 3.5,16.6 1.7,13.2 -1.7,13.2 -3.5,16.6 -6.9,15.5 -6.4,11.6 -9.1,9.7 -12.6,11.4 -14.7,8.5 -12.0,5.6 -13.0,2.5 -16.9,1.8 -16.9,-1.8 -13.0,-2.5 -12.0,-5.6 -14.7,-8.5 -12.6,-11.4 -9.1,-9.7 -6.4,-11.6 -6.9,-15.5 -3.5,-16.6 -1.7,-13.2 1.7,-13.2 3.5,-16.6 6.9,-15.5 6.4,-11.6 9.1,-9.7 12.6,-11.4 14.7,-8.5 12.0,-5.6" fill="#ffcf7a"/><circle r="9.4" fill="#ffcf7a"/><circle r="3.7" fill="#4c2a1b"/></g></g><g transform="translate(51 -23)"><g class="cog rev"><polygon points="8.3,-2.3 10.9,-1.7 10.9,1.7 8.3,2.3 6.9,5.0 8.1,7.5 5.5,9.5 3.4,7.9 0.4,8.6 -0.8,11.0 -4.0,10.2 -4.1,7.6 -6.5,5.6 -9.1,6.2 -10.5,3.2 -8.4,1.5 -8.4,-1.5 -10.5,-3.2 -9.1,-6.2 -6.5,-5.6 -4.1,-7.6 -4.0,-10.2 -0.8,-11.0 0.4,-8.6 3.4,-7.9 5.5,-9.5 8.1,-7.5 6.9,-5.0" fill="#ffb547"/><circle r="6.1" fill="#ffb547"/><circle r="2.4" fill="#4c2a1b"/></g></g></g><g transform="matrix(0.866 0.5 0 1 382.5 183.0)"><circle cx="18" cy="-24" r="3" fill="#5ad08a" class="led" style="animation-delay:0.0s"/><circle cx="38" cy="-24" r="3" fill="#5ad08a" class="led" style="animation-delay:0.4s"/><circle cx="58" cy="-24" r="3" fill="#5ad08a" class="led" style="animation-delay:0.8s"/></g></g><polygon points="682.1,177.0 760.0,222.0 760.0,208.0 682.1,163.0" fill="#161b22"/><polygon points="760.0,222.0 837.9,177.0 837.9,163.0 760.0,208.0" fill="#1d232c"/><polygon points="760.0,208.0 837.9,163.0 760.0,118.0 682.1,163.0" fill="#2a313c"/><g transform="matrix(0.866 0.5 0 1 712.4 141.5)"><rect x="51" y="-8" width="8" height="8" fill="#0b0d10"/><rect x="0" y="-74" width="110" height="66" rx="3" fill="#0b0d10" stroke="#3a4554" stroke-width="2"/><rect x="5" y="-69" width="100" height="56" rx="1.5" fill="url(#gScreen)"/><polygon points="49,-58 49,-42 62,-50" fill="#fff" opacity=".9"/></g><path d="M222 160 C 300 108, 340 108, 398 146" class="flow nl"/><path d="M398 176 C 330 200, 290 200, 222 182" class="flow back"/><path d="M522 146 C 580 108, 640 108, 700 160" class="flow out"/><path d="M700 182 C 640 200, 600 200, 524 176" class="flow cfg"/><text x="150" y="262" class="lb" text-anchor="middle" data-i18n="sv0">NLZiet</text><text x="150" y="280" class="sub" text-anchor="middle" data-i18n="sv1">jouw abonnement</text><text x="450" y="262" class="lb" text-anchor="middle" data-i18n="sv2">TVtolk</text><text x="450" y="280" class="sub" text-anchor="middle" data-i18n="sv3">deze server, bij jou thuis</text><text x="760" y="262" class="lb" text-anchor="middle" data-i18n="sv4">Jouw tv</text><text x="760" y="280" class="sub" text-anchor="middle" data-i18n="sv5">of telefoon, browser</text><text x="310" y="100" class="fl" text-anchor="middle" data-i18n="sv6">versleutelde stream</text><text x="310" y="224" class="fl" text-anchor="middle" data-i18n="sv9">inlog</text><text x="611" y="100" class="fl" text-anchor="middle" data-i18n="sv7">M3U · Xtream</text><text x="611" y="224" class="fl" text-anchor="middle" data-i18n="sv8">config</text></svg><figcaption data-i18n="svcap">TVtolk logt één keer in bij NLZiet en zet de zenders, de gids en de films om naar M3U en Xtream voor je tv. Je app stuurt zijn config terug. De stream blijft versleuteld: alleen je app ontsleutelt hem, met Widevine.</figcaption></figure>
+    </section>
+
+    <section class="step">
+      <h3 data-i18n="t11"><b>1</b>Kan je apparaat het afspelen?</h3>
+      <p data-i18n="t12">NLZiet gebruikt <strong>Widevine</strong>-beveiliging; je apparaat moet dat ondersteunen.</p>
+      <ul class="checks">
+        <li class="yes" data-i18n="t13"><strong>Android TV / Google TV</strong> en <strong>Chrome, Edge of Firefox</strong> (via https)</li>
+        <li class="no" data-i18n="t14"><strong>iPhone, iPad, Apple TV en Safari:</strong> nog niet. Apple gebruikt FairPlay in plaats van Widevine. Op een Mac werkt Chrome wel.</li>
+      </ul>
+    </section>
+
+    <section class="step">
+      <h3 data-i18n="t16"><b>2</b>Klopt het adres van deze server?</h3>
+      <p data-i18n="t17">Dit is het adres dat je straks in je app invult. Je tv of telefoon moet het kunnen bereiken.</p>
+      <form id="addrform" class="addr">
+        <input id="addr" name="addr" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Adres van deze server">
+        <button class="btn primary" type="submit" data-i18n="t18">Opslaan</button>
+      </form>
+      <p id="addrnote" class="tip"></p>
+      <p class="tip" data-i18n="t19"><strong>Gebruik je Tailscale?</strong> Vul dan je Tailscale-adres in, bijvoorbeeld <code>https://nlziet.jouw-netwerk.ts.net</code>. Dat werkt overal waar Tailscale aanstaat, en het is meteen https.</p>
+      <p class="tip" data-i18n="t20"><strong>Waarom https?</strong> Kijken in de browser kan alleen via een https-adres (of op de server zelf via <code>localhost</code>). Tv-apps zoals OpenTV en Kodi werken ook met een gewoon http-adres.</p>
+      <details class="advanced">
+        <summary data-i18n="t21">Geen Tailscale? Andere mogelijkheden</summary>
+        <ul class="checks">
+          <li class="yes" data-i18n="t22"><strong>Alleen tv kijken, thuis:</strong> het thuisnetwerk-adres is genoeg, bijvoorbeeld <code>http://192.168.1.20:8099</code>. Geef de server een vast IP in je router, anders klopt het adres na een herstart niet meer.</li>
+          <li class="yes" data-i18n="t23"><strong>Een andere VPN</strong> (ZeroTier, NetBird, Headscale of je eigen WireGuard): werkt ook buiten de deur. Https krijg je daar niet altijd vanzelf.</li>
+          <li class="yes" data-i18n="t24"><strong>Eigen domein met een reverse proxy</strong> (Caddy of Traefik met Let’s Encrypt): een https-adres zoals <code>https://tv.thuis.jouwdomein.nl</code>, bereikbaar binnen je netwerk of VPN.</li>
+          <li class="no" data-i18n="t25"><strong>Niet doen: openzetten op internet</strong> (port forwarding, Cloudflare Tunnel). Dan staat je NLZiet-account voor iedereen open, en delen buiten je huishouden mag niet volgens NLZiet.</li>
+        </ul>
+        <p class="tip" data-i18n="t26">Pas het adres hierboven aan als je de pagina via <code>localhost</code> of een ander adres opende dan je apps gebruiken, als je later Tailscale of een eigen domein instelt, of als het IP-adres van de server is veranderd.</p>
+      </details>
+    </section>
+
+    <section class="step links" aria-label="Kijken in je eigen app">
+      <h3 data-i18n="t27"><b>3</b>Zet je app op</h3>
+      <p data-i18n="t28"><strong>Kies een IPTV-app en voeg een bron toe.</strong> Welke vorm een app aanneemt is vrij willekeurig: de ene app accepteert geen M3U, de andere geen Xtream. Begin daarom altijd met A. Werkt live tv daarmee meteen, voeg dan B toe voor films en series, en let op dat je daarbij niet dezelfde zenders nog een keer toevoegt. Werkt A niet, probeer dan B.</p>
+      <p class="tip" data-i18n="t44"><strong>Door ons getest en werkt goed:</strong> OpenTV op Android TV (live tv, gids, films en series) en IPTVnator op de computer (films en series).</p>
+      <div class="options">
+        <div class="option recommended">
+          <div class="opthead"><b data-i18n="t41">A · Live TV <small>M3U</small></b><span class="badge" data-i18n="t34">begin hier</span></div>
+          <p data-i18n="t35"><strong>Alle zenders met de gids.</strong> Kies in de app ‘M3U’ of ‘playlist’, plak de playlist en zet de gids-link bij ‘EPG’ of ‘tv-gids’.</p>
+          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u" class="icon" type="button" title="Kopieer" aria-label="Kopieer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+          <span data-i18n="t36">playlist</span>
+          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg" class="icon" type="button" title="Kopieer" aria-label="Kopieer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+          <span data-i18n="t37">gids (XMLTV): vandaag tot in de nacht</span>
+        </div>
+        <div class="option">
+          <div class="opthead"><b data-i18n="t29">B · On demand <small>Xtream</small></b><span class="badge quiet" data-i18n="t30">daarna</span></div>
+          <p data-i18n="t31"><strong>De films en series van NLZiet</strong>, met posters en afleveringen. Deze inlog brengt ook de zenders mee. Heb je live tv al via A? Zet die zenders dan uit, of sla ze over als de app dat vraagt.</p>
+          <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream" class="icon" type="button" title="Kopieer" aria-label="Kopieer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+          <span id="logincard">gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)</span>
+          <span id="porthint"></span>
+          <ol class="mini">
+            <li data-i18n="t32">Kies ‘Xtream’ of ‘Xtream Codes’.</li>
+            <li data-i18n="t33">Server: het adres hierboven.</li>
+            <li id="loginhint">Gebruikersnaam en wachtwoord: allebei <code>nlziet</code>.</li>
+          </ol>
+        </div>
+      </div>
+      <details class="settings" id="loginsettings">
+        <summary data-i18n="t38">Inlog instellen of wijzigen</summary>
+        <form id="loginform" autocomplete="off">
+          <label><span data-i18n="lGebruikersnaam">Gebruikersnaam </span><input name="username" required maxlength="64" autocapitalize="off" spellcheck="false"></label>
+          <label><span data-i18n="lNieuw">Nieuw wachtwoord </span><input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+          <label id="currentrow" hidden><span data-i18n="lHuidig">Huidig wachtwoord </span><input name="current" type="password" autocomplete="current-password"></label>
+          <div class="formrow">
+            <button class="btn primary" type="submit" data-i18n="t18">Opslaan</button>
+            <button class="btn" type="button" id="loginclear" hidden data-i18n="t39">Inlog uitzetten</button>
+            <span id="loginmsg"></span>
+          </div>
+          <p class="tip" data-i18n="t40">Na het wijzigen moet je het nieuwe wachtwoord ook in je apps invullen. Zonder ingestelde inlog werkt elke naam en elk wachtwoord.</p>
+        </form>
+      </details>
+      <details class="advanced" id="apps">
+        <summary data-i18n="appsh">Welke apps werken?</summary>
+        <div data-i18n="appst"><table class="apps">
+            <thead><tr><th>App</th><th>Live tv</th><th>Films &amp; series</th><th>Let op</th></tr></thead>
+            <tbody>
+              <tr><td>IPTVnator (computer)</td><td class="yes">ja, Xtream</td><td class="yes">ja, Xtream</td><td>speler op ‘HTML5 Player’</td></tr>
+              <tr><td>OpenTV (Android TV)</td><td class="yes">ja, playlist</td><td class="yes">ja, Xtream</td><td>live via Xtream werkt niet</td></tr>
+              <tr><td>Kodi + inputstream.adaptive</td><td class="yes">ja, playlist</td><td class="no">nee</td><td>best op Android TV / Shield</td></tr>
+              <tr><td>OTT Navigator, Prysm</td><td class="yes">ja, playlist</td><td class="no">nee</td><td>hardwaredecoders aan</td></tr>
+              <tr><td>Deze pagina (Chrome, Edge, Firefox)</td><td class="yes">ja</td><td class="no">nee</td><td>alleen via https</td></tr>
+              <tr><td>TiviMate, IPTV Smarters, VLC</td><td class="no">nee</td><td class="no">nee</td><td>geen Widevine</td></tr>
+              <tr><td>iPhone, iPad, Apple TV</td><td class="no">nog niet</td><td class="no">nog niet</td><td>Apple gebruikt FairPlay</td></tr>
+            </tbody>
+          </table></div>
+      </details>
+    </section>
+  </div>
+
+  <aside>
+    <div class="demo">
+      <div class="screen"><video id="video" controls autoplay muted playsinline></video></div>
+      <div class="nowbar">
+        <img id="nowlogo" alt="" hidden>
+        <div class="meta">
+          <h2 id="nowname">&nbsp;</h2>
+          <div class="prog" id="nowtitle"></div>
+          <div class="bar"><i id="nowbar"></i></div>
+          <div class="next" id="nownext"></div>
+        </div>
+      </div>
+      <p id="status">laden…</p>
+    </div>
+    <div class="search"><input id="filter" type="search" placeholder="Zoek een zender…" aria-label="Zoek een zender"></div>
+    <ul id="channels" role="listbox" aria-label="Zenders"><li class="empty" data-i18n="t42">zenders laden…</li></ul>
+  </aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@4/dist/shaka-player.compiled.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

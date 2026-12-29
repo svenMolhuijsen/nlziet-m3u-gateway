@@ -82,9 +82,9 @@ def _post(base: str, path: str, form: dict, bearer: str | None = None,
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode())
     except urllib.error.HTTPError as err:
-        raise ApiError(err.code, path.strip("/"), err.read().decode("utf-8", "replace"))
+        raise ApiError(err.code, path.strip("/"), err.read().decode("utf-8", "replace")) from err
     except (urllib.error.URLError, TimeoutError) as err:
-        raise ApiError(0, path.strip("/"), str(err))
+        raise ApiError(0, path.strip("/"), str(err)) from err
 
 
 def _post_token(base: str, form: dict, bearer: str | None = None,

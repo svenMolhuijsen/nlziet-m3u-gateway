@@ -71,7 +71,7 @@ class HttpRelay(Relay):
             # licence proxy explains itself in JSON, for instance).
             return self._reply(err.code, err.headers, err.read())
         except (urllib.error.URLError, TimeoutError, OSError) as err:
-            raise UpstreamError(f"{method} {url.split('?')[0]}: {err}")
+            raise UpstreamError(f"{method} {url.split('?')[0]}: {err}") from err
 
     @staticmethod
     def _reply(status: int, headers, body: bytes) -> Reply:

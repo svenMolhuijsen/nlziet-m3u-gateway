@@ -18,8 +18,13 @@ __version__ = "0.2.0"
 
 import os as _os
 
-# The project was called nlzietd: an old NLZIETD_* setting still counts, unless
-# the TVTOLK_* one is set too.
-for _key, _value in list(_os.environ.items()):
-    if _key.startswith("NLZIETD_"):
-        _os.environ.setdefault("TVTOLK_" + _key[len("NLZIETD_"):], _value)
+
+def adopt_legacy_env(env=_os.environ) -> None:
+    """The project was called nlzietd: an old NLZIETD_* setting still counts,
+    unless the TVTOLK_* one is set too."""
+    for key, value in list(env.items()):
+        if key.startswith("NLZIETD_"):
+            env.setdefault("TVTOLK_" + key[len("NLZIETD_"):], value)
+
+
+adopt_legacy_env()

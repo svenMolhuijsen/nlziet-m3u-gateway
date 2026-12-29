@@ -158,7 +158,7 @@ class Reply:
     headers: dict
     body: bytes
 
-    def with_header(self, name: str, value: str) -> "Reply":
+    def with_header(self, name: str, value: str) -> Reply:
         # Copy-on-write: a reply is frozen so one caller cannot edit another's.
         headers = dict(self.headers)
         headers[name.lower()] = value

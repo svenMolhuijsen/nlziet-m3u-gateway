@@ -6,9 +6,9 @@ import datetime
 import unittest
 
 from tvtolk.domain.models import Channel, EpgEntry, Reply
+from tvtolk.tests.test_vod import service
 from tvtolk.web.player import playlist
 from tvtolk.web.server import Request, build_router
-from tvtolk.tests.test_vod import service
 
 
 def _iso(ts: float) -> str:
