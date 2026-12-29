@@ -429,6 +429,27 @@ play it.
 when someone opens it, at most once a day. Players read the stored copy, so
 browsing costs NLZiet nothing; only starting playback does (one handshake).
 
+## Catch-up: watch what already aired
+
+Programmes that have aired today or yesterday can be played again from the
+guide, if NLZiet allows replay for them (`isReplayAllowed` in its guide data).
+
+* **M3U:** every channel carries the standard catch-up attributes:
+  `catchup="default" catchup-days="1"
+  catchup-source="<base>/catchup/<channel>/{utc}/{utcend}.mpd"`. Kodi's IPTV
+  Simple Client, OTT Navigator and others fill in `{utc}` themselves.
+* **Xtream:** live channels report `tv_archive=1`, guide rows that can be
+  replayed have `has_archive=1`, and both timeshift forms are answered:
+  `/timeshift/<user>/<pass>/<minutes>/<YYYY-MM-DD:HH-MM>/<stream_id>.ts` and
+  `/streaming/timeshift.php?...&stream=<id>&start=<YYYY-MM-DD:HH-MM>`.
+
+A replay is the programme's own on-demand stream, from its start: TVtolk looks
+up which programme was on at that time in the stored guide (no extra guide
+calls) and makes the same `OnDemand` handshake as for a film. While a channel
+plays a replay, its `/licence/<channel>` answers for the replay, because M3U
+players keep using the licence URL from the channel's `#KODIPROP` line;
+tuning back to live ends that.
+
 ## Testing locally
 
 To see the playlist behave the way a TV sees it, open the whole M3U in VLC:

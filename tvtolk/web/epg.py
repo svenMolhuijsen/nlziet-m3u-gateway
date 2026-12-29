@@ -137,6 +137,27 @@ class EpgService:
                 out.append(entry)
         return out
 
+    def at(self, channel_id: str, when: float) -> EpgEntry | None:
+        """The programme on `channel_id` at epoch `when`, from stored rows only.
+
+        For catch-up. Looks in today's and yesterday's rows (yesterday's stay in
+        the store from when they were today), and never asks NLZiet: a player
+        scrolling back must not cost a guide call.
+        """
+        day = datetime.datetime.fromtimestamp(when).date()
+        with self._lock:
+            for d in (day, day - datetime.timedelta(days=1)):
+                row = self._row(channel_id, d.isoformat())
+                for entry in (row[1] if row else []):
+                    try:
+                        start = datetime.datetime.fromisoformat(entry.start).timestamp()
+                        end = datetime.datetime.fromisoformat(entry.end).timestamp()
+                    except ValueError:
+                        continue
+                    if start <= when < end:
+                        return entry
+        return None
+
     def _row(self, cid: str, date: str) -> tuple[float, list[EpgEntry]] | None:
         cached = self._rows.get((cid, date))
         if cached is None and self._store is not None:

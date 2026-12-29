@@ -497,6 +497,13 @@ class VodService:
 
     # -- playback -----------------------------------------------------------
 
+    def replay_num(self, content_id: str) -> int:
+        """A player-facing number for an aired programme, so catch-up can use
+        the same `/vod/seg` and `/vod/licence` routes as a film."""
+        num = self._ids.num(f"title:{content_id}")
+        self._ids.flush()
+        return num
+
     def content_id(self, num: int) -> str | None:
         """The NLZiet content id behind a player-facing number, if it is one."""
         key = self._ids.key(num)

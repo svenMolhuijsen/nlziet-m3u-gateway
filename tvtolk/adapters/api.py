@@ -166,6 +166,8 @@ class HttpNlzietApi(NlzietApi):
                 start=start,
                 end=end,
                 is_movie=bool(row.get("isMovie")),
+                content_id=str(row.get("contentItemId") or ""),
+                replay=bool(row.get("isReplayAllowed")),
             ))
         return out
 

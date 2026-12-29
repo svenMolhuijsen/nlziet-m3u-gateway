@@ -1116,9 +1116,16 @@ def playlist(
     """
     lines = [f'#EXTM3U url-tvg="{base}/epg.xml"']
     for channel in channels.values():
+        # Catch-up: the player fills `{utc}` with the programme's start (epoch
+        # seconds) and plays it from the beginning; the licence stays on this
+        # channel's /licence route, which follows the replay while it plays.
+        catchup = (
+            f'catchup="default" catchup-days="1" '
+            f'catchup-source="{base}/catchup/{channel.id}/{{utc}}/{{utcend}}.mpd" '
+        )
         lines.append(
             f'#EXTINF:-1 tvg-id="{channel.id}" tvg-name="{channel.name}" '
-            f'tvg-logo="{channel.logo}" group-title="NLZiet",{channel.name}'
+            f'tvg-logo="{channel.logo}" {catchup}group-title="NLZiet",{channel.name}'
         )
         lines.append("#KODIPROP:inputstream=inputstream.adaptive")
         lines.append("#KODIPROP:inputstream.adaptive.manifest_type=mpd")

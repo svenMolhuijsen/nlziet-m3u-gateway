@@ -24,6 +24,7 @@ import re
 import os
 import ssl
 import sys
+import time
 import urllib.parse
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -236,8 +237,43 @@ def build_router(
             "header_names": sorted(t.headers),
         })
 
+    # Catch-up plays an aired programme as on-demand content, but an M3U player
+    # keeps sending the licence request to the channel's own `/licence/<id>`
+    # (that is what its KODIPROP line says). So while a channel is playing a
+    # replay, its licence route answers for the replay. Tuning back to live
+    # (the live manifest) ends that.
+    replays: dict[str, tuple[str, float]] = {}
+    REPLAY_HOLD = 6 * 3600
+
+    def _licence_key(channel_id: str) -> str:
+        held = replays.get(channel_id)
+        return held[0] if held and held[1] > time.time() else channel_id
+
+    def catchup(request, channel_id: str, when: float):
+        if epg is None or vod is None:
+            return _error(404, "catch-up needs the guide and the on-demand catalogue")
+        entry = epg.at(channel_id, when)
+        if entry is None or not entry.content_id:
+            return _error(404, "no programme in the guide at that time", channel=channel_id)
+        if not entry.replay:
+            return _error(403, "NLZiet offers no replay for this programme", title=entry.title)
+        num = vod.replay_num(entry.content_id)
+        key = f"vod:{entry.content_id}"
+        replays[channel_id] = (key, time.time() + REPLAY_HOLD)
+        base = f"{request.scheme}://{request.host}"
+        return transport.manifest(
+            key, f"{base}/vod/seg/{num}/", licence_url=xtream.licence_url(base, num),
+        )
+
+    def catchup_m3u(request, match):
+        # `catchup-source` in the playlist: /catchup/<channel>/<utc>[/<utcend>].mpd
+        # +30 s: `{utc}` is the programme's start, and a guide a few seconds off
+        # from ours must not land at the end of the programme before it.
+        return catchup(request, match.group("id"), float(match.group("utc")) + 30)
+
     def manifest(request, match):
         channel_id = match.group("id")
+        replays.pop(channel_id, None)
         # Trailing slash matters: it makes every relative segment resolve
         # against this directory instead of replacing the last path part.
         base = f"{request.scheme}://{request.host}/seg/{channel_id}/"
@@ -253,7 +289,7 @@ def build_router(
 
     def licence(request, match):
         return transport.licence(
-            match.group("id"),
+            _licence_key(match.group("id")),
             request.body,
             request.headers.get("content-type", "application/octet-stream"),
         )
@@ -473,6 +509,7 @@ def build_router(
     )
     router.add("GET", r"/api/ticket/(?P<id>[a-z0-9_]+)", ticket)
     router.add("GET", r"/manifest/(?P<id>[a-z0-9_]+)\.mpd", manifest)
+    router.add("GET", r"/catchup/(?P<id>[a-z0-9_]+)/(?P<utc>\d+)(?:/\d+)?(?:\.mpd)?", catchup_m3u)
     router.add("GET", r"/seg/(?P<id>[a-z0-9_]+)/(?P<rest>.+)", segment)
     router.add("GET", r"/playlist\.m3u", m3u)
     router.add("POST", r"/licence/(?P<id>[a-z0-9_]+)", licence)
@@ -535,11 +572,41 @@ def build_router(
         channel_id = vod.live_channel(int(match.group("num")))
         if channel_id is None:
             return _error(404, "unknown channel", num=match.group("num"))
+        replays.pop(channel_id, None)
         base = f"{request.scheme}://{request.host}"
         return transport.manifest(
             channel_id, f"{base}/seg/{channel_id}/",
             licence_url=f"{base}/licence/{channel_id}",
         )
+
+    def _timeshift(request, user, pw, num, start):
+        # Xtream catch-up: `start` is the panel's local time, `YYYY-MM-DD:HH-MM`.
+        if vod is None:
+            return _error(404, "on-demand catalogue disabled")
+        if not _xtream_ok(user, pw):
+            return _refused()
+        channel_id = vod.live_channel(num) if num is not None else None
+        if channel_id is None:
+            return _error(404, "unknown channel", num=num)
+        try:
+            when = datetime.datetime.strptime(start, "%Y-%m-%d:%H-%M").timestamp()
+        except (TypeError, ValueError):
+            return _error(400, "start must be YYYY-MM-DD:HH-MM", start=start)
+        # +1 minute: a guide that rounds the start down to the minute would
+        # otherwise land at the end of the previous programme.
+        return catchup(request, channel_id, when + 60)
+
+    def xtream_timeshift(request, match):
+        return _timeshift(request, urllib.parse.unquote(match.group("user")),
+                          urllib.parse.unquote(match.group("pw")),
+                          int(match.group("num")), match.group("start"))
+
+    def xtream_timeshift_php(request, _match):
+        def arg(name):
+            return (request.query.get(name) or [""])[0]
+        digits = re.match(r"\d+", arg("stream"))
+        return _timeshift(request, arg("username"), arg("password"),
+                          int(digits.group()) if digits else None, arg("start"))
 
     def vod_manifest(request, match):
         # `/movie/<user>/<pass>/<num>.mpd`, `/series/...` and `/vod/manifest/`
@@ -596,6 +663,8 @@ def build_router(
         except ValueError as err:  # CredentialError
             return _error(400, str(err))
 
+    router.add("GET", r"/timeshift/(?P<user>[^/]+)/(?P<pw>[^/]+)/\d+/(?P<start>\d{4}-\d{2}-\d{2}:\d{2}-\d{2})/(?P<num>\d+)\..*", xtream_timeshift)
+    router.add("GET", r"/streaming/timeshift\.php", xtream_timeshift_php)
     router.add("GET", r"/get\.php", xtream_m3u)
     router.add("GET", r"/xmltv\.php", xtream_xmltv)
     router.add("GET", r"/live/(?P<user>[^/]+)/(?P<pw>[^/]+)/(?P<num>\d+)\.[A-Za-z0-9]+.*", xtream_live)

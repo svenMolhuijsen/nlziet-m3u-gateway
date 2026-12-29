@@ -103,6 +103,10 @@ class EpgEntry:
     start: str
     end: str
     is_movie: bool = False
+    # For catch-up: the programme's content id, which an `OnDemand` handshake
+    # plays from the start once it has aired, and whether NLZiet allows that.
+    content_id: str = ""
+    replay: bool = False
 
 
 @dataclass(frozen=True)

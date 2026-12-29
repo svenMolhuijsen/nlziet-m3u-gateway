@@ -36,6 +36,7 @@ import urllib.parse
 
 from ..services.vod import SeriesInfo, VodService, VodTitle
 
+CATCHUP_DAYS = 1
 OPENTV_LICENCE_TYPE = "opentv-license-type"
 OPENTV_LICENCE_KEY = "opentv-license-key"
 WIDEVINE = "com.widevine.alpha"
@@ -117,7 +118,9 @@ def _listing(index: int, channel_id: str, entry, now: float) -> dict:
         "start_timestamp": str(int(start)),
         "stop_timestamp": str(int(stop)),
         "now_playing": 1 if start <= now < stop else 0,
-        "has_archive": 0,
+        # Catch-up: an aired programme NLZiet allows replay for.
+        "has_archive": 1 if stop <= now and getattr(entry, "replay", False)
+                       and getattr(entry, "content_id", "") else 0,
     }
 
 
@@ -236,9 +239,10 @@ def handle(
                 "category_id": category,
                 "category_ids": [int(category)],
                 "custom_sid": "",
-                "tv_archive": 0,
+                "tv_archive": 1,
                 "direct_source": "",
-                "tv_archive_duration": 0,
+                # Days back: today and yesterday, the guide days kept in store.
+                "tv_archive_duration": CATCHUP_DAYS,
             }
             for i, ch in enumerate(channels, start=1)
         ]
