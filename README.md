@@ -10,13 +10,10 @@ support, so they can list channels but not play them (see the app table below).
 
 ![How it works: NLZiet, TVtolk and your TV](docs/screenshots/schematic.png)
 
-In OpenTV on Android TV, through the Xtream login:
+In OpenTV on Android TV: live TV with the guide, programme details, films and
+series.
 
-| Live TV with the guide | Programme details |
-| --- | --- |
-| ![OpenTV guide](docs/screenshots/opentv-guide.png) | ![OpenTV programme details](docs/screenshots/opentv-programme.png) |
-| **Films** | **Series** |
-| ![OpenTV films](docs/screenshots/opentv-films.jpg) | ![OpenTV series](docs/screenshots/opentv-series.jpg) |
+![TVtolk in OpenTV: guide, programme details, films and series](docs/screenshots/opentv.jpg)
 
 `tvtolk` is a small NLZiet gateway for the machines on your own network. It
 logs in with your own account, finds what is on a channel right now, and serves
