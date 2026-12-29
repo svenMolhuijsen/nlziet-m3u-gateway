@@ -1,5 +1,7 @@
 # TVtolk
 
+**A gateway to use your personal NLZiet subscription in your IPTV apps.**
+
 *Tolk* is Dutch for interpreter. TVtolk is a translation layer between what
 NLZiet offers and the formats IPTV players understand. NLZiet's own API goes in, and Xtream, M3U and XMLTV come out.
 
