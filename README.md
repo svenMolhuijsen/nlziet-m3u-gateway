@@ -31,6 +31,26 @@ Not affiliated with NLZiet. It plays the subscription you already pay for, on
 the machines in your own home; it is not a way to share streams with anyone
 else.
 
+### Why this should be fine for NLZiet
+
+- **You pay for it.** It logs in with your own account and plays only what that
+  subscription already includes. Without an active subscription it plays nothing.
+- **The DRM stays intact.** Every stream stays Widevine-protected and every
+  licence comes from NLZiet's own licence server, so NLZiet still decides who
+  may watch, on how many screens at once, and in which quality.
+- **It stays at home.** It is meant for your own network or tailnet. It has
+  no public sharing, no extra accounts and no way to hand streams to other
+  households.
+- **It asks NLZiet for less, not more.** Channels, the guide and the catalogue are
+  synced into a local database about once an hour (around 110 API calls a day).
+  Your players read from that copy, so browsing in five apps does not mean five
+  times the load.
+- **It is just another player.** It does the same calls the NLZiet web app
+  does, so you can watch on the screens and apps you already use.
+
+This is our reading, not legal advice, and NLZiet has not endorsed it. If NLZiet
+asks to change or stop something, this project will follow that.
+
 **Start here:** [QUICKSTART.md](QUICKSTART.md) — four independent ways to run
 it: Docker or Python, each with or without Tailscale. Pick the one that fits
 your machine; the rest of this file is reference.
