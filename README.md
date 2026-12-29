@@ -385,15 +385,24 @@ for the full list and the Widevine L1/L3 device caveats.
 NLZiet's on-demand catalogue (films, series with seasons and episodes,
 programmes) is served as an **Xtream Codes API** at `/player_api.php`. That is
 the format IPTV apps use for their "Films" and "Series" screens; an M3U only
-gives them channels. Live TV is not in it (`get_live_*` return empty lists):
-keep the M3U for live, add the Xtream login as a second source.
+gives them channels.
 
-In the app, add an **Xtream** source with:
+**Set up an app in two steps:** first live TV, then films and series.
+
+1. **Live TV:** add an **M3U** source with `/playlist.m3u` and the guide
+   `/epg.xml`. Its `#KODIPROP` lines are the de facto way to pass a Widevine
+   licence in a playlist, and most DRM-capable apps read them.
+2. **Films and series:** add an **Xtream** source and turn off its live
+   channels in the app, so every channel shows once.
 
 | field | value |
 | --- | --- |
 | Server | `http://<this-machine>:8099` or your https Tailscale URL |
-| Username / password | anything, e.g. `nlziet` / `nlziet` (not checked) |
+| Username / password | `nlziet` / `nlziet` while no login is set (anything works); otherwise the login set on the front page |
+
+The Xtream API lists live channels too (`get_live_streams`, `xmltv.php`), but
+Xtream has no field for a licence, so most apps cannot play them. OpenTV is the
+exception: it gets the licence inside the `stream_id` (see below).
 
 The `.php` is only the path players ask for; it is answered by Python here.
 
@@ -406,6 +415,9 @@ Widevine. Two things fill the gap:
 * for **OpenTV** (User-Agent `OpenTV/...`) the `container_extension` is
   `mpd|opentv-license-type=com.widevine.alpha&opentv-license-key=<url>`,
   the address suffix OpenTV reads its licence from. Other apps get `mpd`.
+  OpenTV builds live addresses as `/live/<user>/<pass>/<stream_id>.<fmt>`, so
+  for live its `stream_id` is `<num>.mpd|opentv-license-...&opentv-ext=`;
+  the `.m3u8` it appends lands in the spare `opentv-ext` field.
 
 Apps without a Widevine CDM (TiviMate, VLC, ...) show the catalogue but cannot
 play it.

@@ -347,11 +347,19 @@ PLAYER_PAGE = """<!doctype html>
 
     <section class="step links" aria-label="Kijken in je eigen app">
       <h3 data-i18n="t27"><b>3</b>Zet je app op</h3>
-      <p data-i18n="t28"><strong>Installeer een app.</strong> Op een Android/Google TV: <em>OpenTV</em> uit de Play Store. Op de computer: <em>IPTVnator</em> (zet bij instellingen de speler op ‘HTML5 Player’). Kies daarna in de app ‘bron toevoegen’ en een van deze twee:</p>
+      <p data-i18n="t28"><strong>Installeer een app.</strong> Op een Android/Google TV: <em>OpenTV</em> uit de Play Store. Op de computer: <em>IPTVnator</em> (zet bij instellingen de speler op ‘HTML5 Player’). Voeg daarna in de app twee bronnen toe: eerst live tv, dan films en series.</p>
       <div class="options">
         <div class="option recommended">
-          <div class="opthead"><b data-i18n="t29">Xtream-inlog</b><span class="badge" data-i18n="t30">aanbevolen</span></div>
-          <p data-i18n="t31">Eén inlog voor alles: <strong>live tv, films, series en de gids</strong>, met posters en afleveringen.</p>
+          <div class="opthead"><b data-i18n="t41">A · Live tv (M3U)</b><span class="badge" data-i18n="t34">eerst</span></div>
+          <p data-i18n="t35"><strong>Alle zenders met de gids.</strong> Kies in de app ‘M3U’ of ‘playlist’, plak de playlist en zet de gids-link bij ‘EPG’ of ‘tv-gids’. Dit is de vorm die bijna elke app met Widevine kan afspelen.</p>
+          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u" data-i18n="cp">Kopieer</button></div>
+          <span data-i18n="t36">playlist, voor Kodi, OpenTV, Nuvio, OTT Navigator en Prysm</span>
+          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg" data-i18n="cp">Kopieer</button></div>
+          <span data-i18n="t37">gids (XMLTV): vandaag tot in de nacht</span>
+        </div>
+        <div class="option">
+          <div class="opthead"><b data-i18n="t29">B · Films en series (Xtream)</b><span class="badge quiet" data-i18n="t30">daarna</span></div>
+          <p data-i18n="t31"><strong>De films en series van NLZiet</strong>, met posters en afleveringen. Zet in de app bij deze bron ‘Zenders’ of ‘Live’ uit, anders zie je elke zender twee keer.</p>
           <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream" data-i18n="cp">Kopieer</button></div>
           <span id="logincard">gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)</span>
           <span id="porthint"></span>
@@ -360,14 +368,6 @@ PLAYER_PAGE = """<!doctype html>
             <li data-i18n="t33">Server: het adres hierboven.</li>
             <li id="loginhint">Gebruikersnaam en wachtwoord: allebei <code>nlziet</code>.</li>
           </ol>
-        </div>
-        <div class="option">
-          <div class="opthead"><b>Playlist (M3U)</b><span class="badge quiet" data-i18n="t34">alternatief</span></div>
-          <p data-i18n="t35">Alleen <strong>live tv</strong>, met de gids als tweede link. Kies dit als je app geen Xtream kent, of als live tv via Xtream niet afspeelt (OpenTV bijvoorbeeld). Je kunt het ook náást Xtream gebruiken.</p>
-          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u" data-i18n="cp">Kopieer</button></div>
-          <span data-i18n="t36">playlist voor Kodi, OpenTV en OTT Navigator</span>
-          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg" data-i18n="cp">Kopieer</button></div>
-          <span data-i18n="t37">gids (XMLTV): vandaag tot in de nacht</span>
         </div>
       </div>
       <details class="settings" id="loginsettings">
@@ -453,15 +453,16 @@ const EN = {
 "t25": "<strong>Do not: open it to the internet</strong> (port forwarding, Cloudflare Tunnel). Your NLZiet account is then open to anyone, and NLZiet does not allow sharing outside your household.",
 "t26": "Change the address above if you opened this page via <code>localhost</code> or another address than your apps use, if you set up Tailscale or a domain later, or if the server’s IP address changed.",
 "t27": "<b>3</b>Set up your app",
-"t28": "<strong>Install an app.</strong> On an Android/Google TV: <em>OpenTV</em> from the Play Store. On a computer: <em>IPTVnator</em> (set the player to ‘HTML5 Player’ in its settings). Then choose ‘add source’ in the app and one of these two:",
-"t29": "Xtream login",
-"t30": "recommended",
-"t31": "One login for everything: <strong>live TV, films, series and the guide</strong>, with posters and episodes.",
+"t28": "<strong>Install an app.</strong> On an Android/Google TV: <em>OpenTV</em> from the Play Store. On a computer: <em>IPTVnator</em> (set the player to ‘HTML5 Player’ in its settings). Then add two sources in the app: live TV first, then films and series.",
+"t29": "B · Films and series (Xtream)",
+"t30": "then",
+"t31": "<strong>NLZiet's films and series</strong>, with posters and episodes. In the app, turn off ‘Channels’ or ‘Live’ for this source, or you will see every channel twice.",
+"t41": "A · Live TV (M3U)",
 "t32": "Choose ‘Xtream’ or ‘Xtream Codes’.",
 "t33": "Server: the address above.",
-"t34": "alternative",
-"t35": "Only <strong>live TV</strong>, with the guide as a second link. Pick this if your app has no Xtream, or if live TV does not play through Xtream (OpenTV, for example). You can also use it next to Xtream.",
-"t36": "playlist for Kodi, OpenTV and OTT Navigator",
+"t34": "first",
+"t35": "<strong>Every channel with the guide.</strong> In the app, choose ‘M3U’ or ‘playlist’, paste the playlist and put the guide link under ‘EPG’ or ‘TV guide’. This is the form almost every app with Widevine can play.",
+"t36": "playlist, for Kodi, OpenTV, Nuvio, OTT Navigator and Prysm",
 "t37": "guide (XMLTV): today, into the night",
 "t38": "Set or change the login",
 "t39": "Turn login off",
@@ -1028,6 +1029,7 @@ ANDROID_DRM_AGENTS = (
     "ott navigator",
     "ottnavigator",
     "prysm",
+    "nuvio",
     "exoplayer",
 )
 
