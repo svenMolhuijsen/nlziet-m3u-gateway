@@ -331,8 +331,23 @@ class XtreamTests(unittest.TestCase):
             info = self.call(username="u", password="p", action=action)
             self.assertEqual(info["user_info"]["status"], "Active")
 
-    def test_live_is_left_to_the_playlist(self):
+    def test_live_needs_the_channel_list(self):
         self.assertEqual(self.call(action="get_live_streams"), [])
+
+    def test_live_streams_match_the_guide_ids(self):
+        from nlzietd.domain.models import Channel
+
+        vod = service()
+        channels = [Channel("npo1", "npo1", "NPO 1", 1, "https://logo/npo1.png", True),
+                    Channel("rtl4", "rtl4", "RTL 4", 4, "", True)]
+        cats = xtream.handle(vod, {"action": ["get_live_categories"]}, self.BASE,
+                             "iptv.example", "https", "x", channels=channels)
+        rows = xtream.handle(vod, {"action": ["get_live_streams"]}, self.BASE,
+                             "iptv.example", "https", "x", channels=channels)
+        self.assertEqual([c["category_name"] for c in cats], ["NLZiet"])
+        self.assertEqual([r["epg_channel_id"] for r in rows], ["npo1", "rtl4"])
+        self.assertEqual(vod.live_channel(rows[0]["stream_id"]), "npo1")
+        self.assertEqual(rows[0]["category_id"], cats[0]["category_id"])
 
     def test_vod_streams_plain_extension_for_other_players(self):
         rows = self.call(action="get_vod_streams")
@@ -392,6 +407,24 @@ class VodRouteTests(unittest.TestCase):
         self.assertEqual(reply.status, 200)
         self.assertEqual(playback.vod_calls, ["m1"])
         self.assertIn(f"https://iptv.example/vod/licence/{num}</dashif:Laurl>", reply.body.decode())
+
+    def test_live_path_serves_the_channel_manifest_with_its_licence(self):
+        vod = service()
+        num = vod.live_num("npo1")
+        playback, relay = StubPlayback(), Relay()
+        router = self.router(vod, TransportService(playback, relay))
+        reply = router.dispatch(self.request(f"/live/u/p/{num}.ts"))
+        self.assertEqual(reply.status, 200)
+        self.assertEqual(playback.live_calls, ["npo1"])
+        body = reply.body.decode()
+        self.assertIn("<BaseURL>https://iptv.example/seg/npo1/</BaseURL>", body)
+        self.assertIn("https://iptv.example/licence/npo1</dashif:Laurl>", body)
+
+    def test_live_path_refuses_a_film_number(self):
+        vod = service()
+        film = vod.titles()[0].num
+        router = self.router(vod, TransportService(StubPlayback(), Relay()))
+        self.assertEqual(router.dispatch(self.request(f"/live/u/p/{film}.ts")).status, 404)
 
     def test_series_number_is_not_playable(self):
         vod = service()
