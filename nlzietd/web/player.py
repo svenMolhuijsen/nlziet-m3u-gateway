@@ -148,7 +148,7 @@ PLAYER_PAGE = """<!doctype html>
   .links { margin-top: 1.5rem; }
   .links h3 { margin: 0 0 .25rem; font-size: 1rem; }
   .links > p { margin: 0 0 .9rem; color: var(--muted); font-size: .88rem; }
-  .linkgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+  .linkgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
   @media (max-width: 1200px) { .linkgrid { grid-template-columns: 1fr; } }
   .linkcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .85rem .95rem;
               display: grid; gap: .45rem; min-width: 0; }
@@ -162,6 +162,18 @@ PLAYER_PAGE = """<!doctype html>
                     font: 600 .8rem inherit; padding: 0 .7rem; cursor: pointer; }
   .copyrow button.done { color: var(--ok); }
   .links .more { display: inline-block; margin-top: .8rem; font-size: .85rem; }
+  .easy { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .65rem; }
+  .easy li { display: flex; gap: .75rem; align-items: flex-start; color: var(--muted); font-size: .92rem; }
+  .easy b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1a0d06; font-size: .8rem; }
+  .easy strong { color: var(--text); }
+  .easy code { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: .05rem .35rem;
+               font: .85rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); }
+  .linkcard.hero { max-width: 560px; border-color: #3a2a22; background: linear-gradient(180deg, rgba(255,106,61,.07), var(--panel)); }
+  .tip { color: var(--faint); font-size: .82rem; margin: .8rem 0 0; }
+  .advanced { margin-top: 1rem; }
+  .advanced summary { cursor: pointer; color: var(--muted); font-size: .88rem; margin-bottom: .75rem; }
+  .advanced[open] summary { color: var(--text); }
   body.pairing main > .stage, body.pairing main > aside { display: none; }
 </style>
 </head>
@@ -211,27 +223,36 @@ PLAYER_PAGE = """<!doctype html>
     </div>
     <p id="status">laden…</p>
 
-    <section class="links" aria-label="Koppel je apps">
-      <h3>Kijk in je eigen app</h3>
-      <p>In IPTVnator geeft één Xtream-login alles: live tv, films, series en de gids. In OpenTV gebruik je de M3U voor live en Xtream voor films en series.</p>
-      <div class="linkgrid">
-        <div class="linkcard">
-          <b>Xtream-login</b>
-          <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream">Kopieer</button></div>
-          <span>gebruikersnaam en wachtwoord: wat je wilt, bijv. nlziet / nlziet</span>
-        </div>
-        <div class="linkcard">
-          <b>Playlist (M3U)</b>
-          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u">Kopieer</button></div>
-          <span>live tv met Widevine-regels, voor Kodi, OpenTV, OTT Navigator</span>
-        </div>
-        <div class="linkcard">
-          <b>Gids (XMLTV)</b>
-          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg">Kopieer</button></div>
-          <span>vandaag tot in de nacht, voor alle 38 zenders</span>
-        </div>
+    <section class="links" aria-label="Kijken in je eigen app">
+      <h3>Kijken op je tv, telefoon of in een andere app</h3>
+      <p>Je hoeft niets technisch te weten. Zo werkt het:</p>
+      <ol class="easy">
+        <li><b>1</b><div><strong>Installeer een app.</strong> Op een Android/Google TV: <em>OpenTV</em> uit de Play Store. Op de computer: <em>IPTVnator</em> (zet bij instellingen de speler op ‘HTML5 Player’).</div></li>
+        <li><b>2</b><div><strong>Kies in de app ‘bron toevoegen’ en dan ‘Xtream’.</strong> Dat is gewoon een soort inlog.</div></li>
+        <li><b>3</b><div><strong>Vul in:</strong> bij server het adres hieronder, bij gebruikersnaam en wachtwoord allebei <code>nlziet</code>. Klaar: zenders, films en series verschijnen vanzelf.</div></li>
+      </ol>
+      <div class="linkcard hero">
+        <b>Serveradres</b>
+        <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream">Kopieer</button></div>
+        <span>gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)</span>
       </div>
-      <a class="more" href="/setup">Welke apps werken, en hoe stel je ze in →</a>
+      <p class="tip">Werkt live tv niet in OpenTV? Voeg daar dan ook de playlist toe (onder ‘Voor gevorderden’); films en series blijven via de inlog gaan. Je tv of telefoon moet dit adres wel kunnen bereiken, bijvoorbeeld via hetzelfde Tailscale-netwerk.</p>
+      <details class="advanced">
+        <summary>Voor gevorderden: playlist en gids</summary>
+        <div class="linkgrid">
+          <div class="linkcard">
+            <b>Playlist (M3U)</b>
+            <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u">Kopieer</button></div>
+            <span>live tv met de Widevine-regels, voor Kodi, OpenTV en OTT Navigator</span>
+          </div>
+          <div class="linkcard">
+            <b>Gids (XMLTV)</b>
+            <div class="copyrow"><code data-link="epg"></code><button data-copy="epg">Kopieer</button></div>
+            <span>vandaag tot in de nacht, voor alle zenders</span>
+          </div>
+        </div>
+        <a class="more" href="/setup">Welke apps werken, en waarom →</a>
+      </details>
     </section>
   </div>
 
