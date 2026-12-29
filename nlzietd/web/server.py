@@ -495,6 +495,23 @@ def build_router(
             return _json({"user_info": {"auth": 0, "status": "Disabled",
                                         "message": "wrong username or password"}})
         base = f"{request.scheme}://{request.host}"
+        action = (request.query.get("action") or [""])[0]
+        if (action in ("get_live_categories", "get_live_streams")
+                and pairing is not None and not session.status().get("paired")):
+            # No session: like the M3U, live TV becomes one pairing channel.
+            # Its name carries the code; `/live/.../0.*` plays the pairing card.
+            if action == "get_live_categories":
+                return _json([{"category_id": "1", "category_name": "NLZIET koppelen", "parent_id": 0}])
+            view = pairing.start()
+            name = (f'{view["code"]} · log in op id.nlziet.nl/device' if view.get("code")
+                    else "NLZIET niet gekoppeld · open de webpagina van nlzietd")
+            return _json([{
+                "num": 1, "name": name, "stream_type": "live", "stream_id": 0,
+                "stream_icon": f"{base}/pair/qr.png", "epg_channel_id": "",
+                "added": "0", "category_id": "1", "category_ids": [1],
+                "custom_sid": "", "tv_archive": 0, "direct_source": "",
+                "tv_archive_duration": 0,
+            }])
         try:
             channels = sorted(catalogue.channels().values(), key=lambda c: c.number)
         except Exception:  # noqa: BLE001 - the catalogue may be unreachable; VOD still answers
@@ -512,6 +529,9 @@ def build_router(
             return _error(404, "on-demand catalogue disabled")
         if not _xtream_ok(*_path_login(match)):
             return _refused()
+        if int(match.group("num")) == 0:
+            # The pairing channel from get_live_streams above.
+            return pair_stream(request, match)
         channel_id = vod.live_channel(int(match.group("num")))
         if channel_id is None:
             return _error(404, "unknown channel", num=match.group("num"))

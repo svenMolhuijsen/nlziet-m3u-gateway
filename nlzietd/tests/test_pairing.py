@@ -345,6 +345,26 @@ class PairRoutesTests(unittest.TestCase):
         self.assertIn("NLZIET koppelen", text)
         self.assertEqual(pairing.started, 1)
 
+    def test_xtream_live_is_the_pairing_channel_without_a_session(self):
+        from nlzietd.tests.test_vod import service
+
+        pairing, stream = self.Pairing(states.PENDING), self.Stream()
+        router = build_router(
+            catalogue=self.Catalogue(), playback=object(), session=self.Session(False),
+            profiles=object(), transport=object(), debug=False, pairing=pairing,
+            stream=stream, vod=service(),
+        )
+        req = Request(method="GET", path="/player_api.php", raw_path="/player_api.php",
+                      query={"action": ["get_live_streams"]},
+                      headers={"host": "tv.local:8099"}, body=b"")
+        rows = json.loads(router.dispatch(req).body)
+        self.assertEqual(len(rows), 1)
+        self.assertIn("ABC123", rows[0]["name"])
+        self.assertEqual(rows[0]["stream_id"], 0)
+        reply = router.dispatch(self._request("/live/u/p/0.m3u8"))
+        self.assertEqual(reply.status, 200)
+        self.assertTrue(reply.body.startswith(b"#EXTM3U"))
+
     def test_playlist_stays_a_channel_list_when_a_session_exists(self):
         pairing = self.Pairing(states.PENDING)
         router = self._router(pairing, authenticated=True)
