@@ -75,9 +75,13 @@ class HttpRelay(Relay):
 
     @staticmethod
     def _reply(status: int, headers, body: bytes) -> Reply:
+        # Upstream CORS headers are dropped too: the web layer answers CORS
+        # for its own allowlist, and Akamai's `access-control-allow-origin: *`
+        # next to ours gives the browser two values, which it rejects.
         clean = {
             key.lower(): value
             for key, value in headers.items()
             if key.lower() not in _DROP
+            and not key.lower().startswith("access-control-")
         }
         return Reply(status=status, headers=clean, body=body)

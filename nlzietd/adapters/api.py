@@ -192,3 +192,73 @@ class HttpNlzietApi(NlzietApi):
         if not isinstance(data, dict):
             raise ApiError(200, "handshake", "unexpected payload")
         return data
+
+    # -- on demand ----------------------------------------------------------
+
+    def catalogue_page(
+        self, access_token: str, category: str, genre: str,
+        limit: int = 999, offset: int = 0,
+    ) -> list[dict]:
+        """One genre shelf of the on-demand catalogue.
+
+        `category` is `Movies`, `Series` or `Programs`. The endpoint answers
+        400 without a `genre`, so there is no "everything" call: the catalogue
+        is the union of its genre shelves. Rows are returned raw (each has a
+        `content` object); shaping them is the VOD service's job.
+        """
+        query = urllib.parse.urlencode({
+            "category": category, "genre": genre,
+            "limit": str(limit), "offset": str(offset),
+        })
+        data = self._get(f"/v9/recommend/filtered?{query}", access_token)
+        rows = data.get("data") if isinstance(data, dict) else None
+        return [row for row in rows or [] if isinstance(row, dict)]
+
+    def series_detail(self, access_token: str, series_id: str) -> dict:
+        """A series with its seasons (`content.seasons`: id, title, count)."""
+        sid = urllib.parse.quote(series_id, safe="")
+        data = self._get(f"/v8/series/{sid}", access_token)
+        content = data.get("content") if isinstance(data, dict) else None
+        return content if isinstance(content, dict) else {}
+
+    def series_episodes(self, access_token: str, series_id: str) -> list[dict]:
+        """Every available episode of a series, all seasons in one list.
+
+        Without `seasonId` the endpoint returns all seasons; each episode's
+        `content.seasonId` says which one it belongs to. 400 is NLZiet's own
+        page cap, so a longer series is fetched in pages of 400.
+        """
+        sid = urllib.parse.quote(series_id, safe="")
+        out: list[dict] = []
+        offset = 0
+        while True:
+            query = urllib.parse.urlencode({"limit": "400", "offset": str(offset)})
+            data = self._get(f"/v9/series/{sid}/episodes?{query}", access_token)
+            rows = data.get("data") if isinstance(data, dict) else None
+            page = [row for row in rows or [] if isinstance(row, dict)]
+            out.extend(page)
+            if len(page) < 400:
+                return out
+            offset += 400
+
+    def vod_handshake(self, profile_token: str, content_id: str) -> dict:
+        """Allocate an on-demand stream (a film, an episode, a programme).
+
+        Same endpoint as live, different contract: `context=OnDemand` with the
+        content id, and `offsetType=Resume` - the API rejects `Start`, and
+        `Resume` on a title never watched starts at zero anyway. Catch-up
+        films (asset type `Epg`) take the same call.
+        """
+        query = urllib.parse.urlencode({
+            "id": content_id,
+            "context": "OnDemand",
+            "playerName": PLAYER_NAME,
+            "drmType": "Widevine",
+            "sourceType": "DASH",
+            "offsetType": "Resume",
+            "preferLowLatency": "false",
+        })
+        data = self._get(f"/v9/stream/handshake?{query}", profile_token)
+        if not isinstance(data, dict):
+            raise ApiError(200, "handshake", "unexpected payload")
+        return data

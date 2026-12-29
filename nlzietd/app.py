@@ -21,6 +21,7 @@ from .adapters.api import HttpNlzietApi
 from .adapters.catalog import DutCatalogue
 from .adapters.identity import OidcDeviceLogin, OidcProfileToken
 from .adapters.relay import HttpRelay
+from .adapters.store import SqliteStore
 from .adapters.tokens import FileTokenStore
 from .config import Settings
 from .services.pairing import EXPIRED, FAILED, PAIRED, PairingService
@@ -28,6 +29,7 @@ from .services.playback import PlaybackService
 from .services.profile import ProfileSessions
 from .services.session import SessionService
 from .services.transport import TransportService
+from .services.vod import IdMap, VodService
 from .web.epg import EpgService
 from .web.server import Router, build_router, make_server, server_context
 from .web.stream import PairingStream
@@ -47,6 +49,7 @@ class App:
         stream: PairingStream,
         router: Router,
         epg: EpgService | None = None,
+        vod: VodService | None = None,
     ) -> None:
         self.settings = settings
         self.session = session
@@ -57,6 +60,7 @@ class App:
         self.stream = stream
         self.router = router
         self.epg = epg
+        self.vod = vod
 
 
 def pair(settings: Settings) -> int:
@@ -153,7 +157,16 @@ def build(settings: Settings) -> App:
     # (the QR image), just not a video. Resolving the encoder here, once, keeps
     # the web layer from knowing about PATH or a config variable.
     stream = PairingStream(ffmpeg=settings.ffmpeg)
-    epg = EpgService(api=api, catalogue=catalogue, session=session)
+    # Synced NLZiet data (guide rows, the on-demand catalogue, opened series)
+    # lives in one SQLite file, so players and restarts read it instead of
+    # asking NLZiet. Only the background sync (`sync_forever`) refreshes it.
+    settings.state_dir.mkdir(parents=True, exist_ok=True)
+    store = SqliteStore(settings.state_dir / "nlzietd.db")
+    epg = EpgService(api=api, catalogue=catalogue, session=session, store=store)
+    # Player-facing film/series numbers must survive restarts (favourites,
+    # resume points), so the id map lives in the state directory.
+    vod = VodService(api=api, session=session, store=store,
+                     ids=IdMap(settings.state_dir / "vod_ids.json"))
     router = build_router(
         catalogue,
         playback,
@@ -165,8 +178,42 @@ def build(settings: Settings) -> App:
         pairing=pairing,
         stream=stream,
         epg=epg,
+        vod=vod,
     )
-    return App(settings, session, profiles, playback, transport, pairing, stream, router, epg)
+    return App(settings, session, profiles, playback, transport, pairing, stream, router,
+               epg, vod)
+
+
+SYNC_EVERY = 60 * 60
+
+
+def sync_once(app: "App") -> None:
+    """One pass of the background sync: refresh whatever is past its lifetime.
+
+    Each part decides for itself whether it is due (catalogue daily, today's
+    guide twice a day, later days daily), so an hourly pass that finds
+    nothing due costs NLZiet nothing.
+    """
+    if not app.session.status().get("authenticated"):
+        return
+    if app.vod is not None:
+        try:
+            if app.vod.sync():
+                count = len(app.vod.titles()) + len(app.vod.series_list())
+                print(f"sync: vod catalogue {count} titles and series", flush=True)
+        except Exception as err:  # noqa: BLE001 - next pass retries
+            print(f"sync: vod catalogue failed: {err}", flush=True)
+    if app.epg is not None:
+        try:
+            app.epg.sync()
+        except Exception as err:  # noqa: BLE001
+            print(f"sync: guide failed: {err}", flush=True)
+
+
+def sync_forever(app: "App", every: int = SYNC_EVERY) -> None:
+    while True:
+        sync_once(app)
+        time.sleep(every)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -211,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
             "refuse to play.",
             flush=True,
         )
+    threading.Thread(target=sync_forever, args=(app,), daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

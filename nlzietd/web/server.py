@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import re
+import os
 import ssl
 import sys
 import urllib.parse
@@ -49,6 +50,7 @@ from .player import (
     setup_page,
     wants_android_flavor,
 )
+from . import xtream
 from .qr import png as qr_png
 from .stream import PairingStream, StreamUnavailable
 
@@ -160,6 +162,7 @@ def build_router(
     pairing=None,
     stream: PairingStream | None = None,
     epg=None,
+    vod=None,
 ) -> Router:
     router = Router()
 
@@ -414,6 +417,54 @@ def build_router(
     router.add("GET", r"/seg/(?P<id>[a-z0-9_]+)/(?P<rest>.+)", segment)
     router.add("GET", r"/playlist\.m3u", m3u)
     router.add("POST", r"/licence/(?P<id>[a-z0-9_]+)", licence)
+    # -- on demand (Xtream catalogue + playback) ------------------------------
+
+    def _vod_key(match) -> str:
+        if vod is None:
+            raise KeyError("vod")
+        content_id = vod.content_id(int(match.group("num")))
+        if content_id is None:
+            raise KeyError(match.group("num"))
+        return f"vod:{content_id}"
+
+    def player_api(request, _match):
+        if vod is None:
+            return _error(404, "on-demand catalogue disabled")
+        base = f"{request.scheme}://{request.host}"
+        return _json(xtream.handle(
+            vod, request.query, base, request.host, request.scheme,
+            request.user_agent,
+        ))
+
+    def vod_manifest(request, match):
+        # `/movie/<user>/<pass>/<num>.mpd`, `/series/...` and `/vod/manifest/`
+        # all land here. Anything after `.mpd` (a `|licence` suffix a player
+        # did not strip, percent-encoded or not) is ignored by the pattern.
+        key = _vod_key(match)
+        num = match.group("num")
+        base = f"{request.scheme}://{request.host}"
+        return transport.manifest(
+            key, f"{base}/vod/seg/{num}/", licence_url=xtream.licence_url(base, int(num)),
+        )
+
+    def vod_segment(request, match):
+        key = _vod_key(match)
+        prefix = f"/vod/seg/{match.group('num')}/"
+        rest = request.raw_path[len(prefix):] if request.raw_path.startswith(prefix) else ""
+        return transport.segment(key, rest, request.headers.get("range"))
+
+    def vod_licence(request, match):
+        return transport.licence(
+            _vod_key(match),
+            request.body,
+            request.headers.get("content-type", "application/octet-stream"),
+        )
+
+    router.add("GET", r"/player_api\.php", player_api)
+    router.add("GET", r"/(?:movie|series)/[^/]+/[^/]+/(?P<num>\d+)\.mpd.*", vod_manifest)
+    router.add("GET", r"/vod/manifest/(?P<num>\d+)\.mpd", vod_manifest)
+    router.add("GET", r"/vod/seg/(?P<num>\d+)/(?P<rest>.+)", vod_segment)
+    router.add("POST", r"/vod/licence/(?P<num>\d+)", vod_licence)
     return router
 
 
@@ -453,6 +504,15 @@ def make_server(
                 return
             super().handle_error(request, client_address)
 
+    # Browser apps (e.g. a web IPTV player) can only read the playlist, guide and
+    # manifests cross-origin when we name their origin. Opt-in and exact-match:
+    # NLZIETD_CORS_ORIGINS="https://a.example,https://b.example". Empty = no CORS.
+    cors_origins = {
+        o.strip().rstrip("/")
+        for o in os.environ.get("NLZIETD_CORS_ORIGINS", "").split(",")
+        if o.strip()
+    }
+
     class _Handler(BaseHTTPRequestHandler):
         server_version = f"nlzietd/{__version__}"
         protocol_version = "HTTP/1.1"  # keep-alive: players reuse connections
@@ -467,6 +527,29 @@ def make_server(
 
         def do_POST(self):  # noqa: N802
             self._respond("POST")
+
+        def do_OPTIONS(self):  # noqa: N802 - CORS preflight from browser players
+            self.send_response(204 if self._cors_origin() else 403)
+            self._send_cors()
+            self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
+            self.send_header(
+                "Access-Control-Allow-Headers",
+                self.headers.get("Access-Control-Request-Headers") or "Content-Type",
+            )
+            self.send_header("Access-Control-Max-Age", "600")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def _cors_origin(self):
+            origin = (self.headers.get("Origin") or "").rstrip("/")
+            return origin if origin and origin in cors_origins else None
+
+        def _send_cors(self) -> None:
+            origin = self._cors_origin()
+            if origin:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Access-Control-Expose-Headers", "Content-Length, Content-Type")
+                self.send_header("Vary", "Origin")
 
         def _request(self, method: str) -> Request:
             split = urllib.parse.urlsplit(self.path)
@@ -508,6 +591,7 @@ def make_server(
             # would be a lie, and with keep-alive a wrong length hangs the
             # player instead of failing it.
             self.send_header("Content-Length", str(len(reply.body)))
+            self._send_cors()
             self.end_headers()
             if method != "HEAD":
                 self.wfile.write(reply.body)

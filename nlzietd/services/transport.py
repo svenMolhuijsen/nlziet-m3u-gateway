@@ -47,6 +47,18 @@ _STALE = frozenset({401, 403, 404, 410})
 
 _MANIFEST_TYPE = "application/dash+xml"
 
+# Widevine's DASH system id. Only its ContentProtection gets a licence URL:
+# PlayReady would need a PlayReady proxy, and NLZiet's handshake only names
+# a Widevine one.
+_WIDEVINE = "urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"
+_CP = re.compile(
+    r"<ContentProtection\b(?P<attrs>[^>]*?)(?:/>|>(?P<inner>.*?)</ContentProtection>)",
+    re.IGNORECASE | re.DOTALL,
+)
+_DASHIF = "https://dashif.org/CPS"
+
+VOD_PREFIX = "vod:"
+
 
 def inject_base(text: str, base_url: str) -> str:
     """Point every relative segment at `base_url`.
@@ -82,14 +94,52 @@ def inject_base(text: str, base_url: str) -> str:
     return text[:start] + head + text[limit:]
 
 
+def inject_laurl(text: str, licence_url: str) -> str:
+    """Name the licence server inside the manifest's Widevine block.
+
+    A live channel reaches its player with the licence URL in the playlist's
+    `#KODIPROP` lines. A film reached through an Xtream catalogue has no such
+    line: the catalogue format has no DRM field. DASH-IF's `dashif:Laurl`
+    element is the standard place for it instead, and Shaka (browser players)
+    reads it on its own. Every Widevine ContentProtection gets one, whether it
+    was self-closing or not; one that already names a server is left alone.
+    """
+    laurl = (
+        f'<dashif:Laurl xmlns:dashif="{_DASHIF}">{escape(licence_url)}</dashif:Laurl>'
+    )
+
+    def add(match: re.Match) -> str:
+        attrs = match.group("attrs")
+        if _WIDEVINE not in attrs.lower():
+            return match.group(0)
+        inner = match.group("inner") or ""
+        if "laurl" in inner.lower():
+            return match.group(0)
+        return f"<ContentProtection{attrs}>{inner}{laurl}</ContentProtection>"
+
+    return _CP.sub(add, text)
+
+
 class TransportService:
     def __init__(self, playback: PlaybackService, relay: Relay) -> None:
         self._playback = playback
         self._relay = relay
 
+    def _ticket(self, key: str, force: bool = False) -> Ticket:
+        """Live channels by id, on-demand titles by `vod:<content id>`.
+
+        One relay for both: a film's manifest, segments and licence take the
+        same three hops as a channel's, only the handshake differs.
+        """
+        if key.startswith(VOD_PREFIX):
+            return self._playback.vod_ticket(key[len(VOD_PREFIX):], force=force)
+        return self._playback.ticket(key, ttl=STREAM_TTL, force=force)
+
     # -- manifest -----------------------------------------------------------
 
-    def manifest(self, channel_id: str, base_url: str) -> Reply:
+    def manifest(
+        self, channel_id: str, base_url: str, licence_url: str | None = None,
+    ) -> Reply:
         """Fetch the live MPD and rewrite its BaseURL to point at us.
 
         `base_url` is built by the web layer from the request's Host header,
@@ -98,19 +148,21 @@ class TransportService:
         name *it* used or a phone on the tailnet would be told to fetch from
         an address it cannot reach.
         """
-        ticket = self._playback.ticket(channel_id, ttl=STREAM_TTL)
+        ticket = self._ticket(channel_id)
         upstream = self._relay.get(ticket.manifest_url, dict(ticket.headers))
         if upstream.status in _STALE:
             # A signed URL that stopped working before our TTL ran out (clock
             # skew, an early rotation at the CDN). One forced handshake is the
             # fix; a second failure is real and gets relayed as-is.
-            ticket = self._playback.ticket(channel_id, ttl=STREAM_TTL, force=True)
+            ticket = self._ticket(channel_id, force=True)
             upstream = self._relay.get(ticket.manifest_url, dict(ticket.headers))
         if upstream.status != 200:
             return upstream
 
-        text = upstream.body.decode("utf-8", "replace")
-        body = inject_base(text, base_url).encode("utf-8")
+        text = inject_base(upstream.body.decode("utf-8", "replace"), base_url)
+        if licence_url:
+            text = inject_laurl(text, licence_url)
+        body = text.encode("utf-8")
         return Reply(
             200,
             {
@@ -132,7 +184,7 @@ class TransportService:
         not onto the CDN root, so the `hdntl` query tokens the manifest carries
         stay part of the request.
         """
-        ticket = self._playback.ticket(channel_id, ttl=STREAM_TTL)
+        ticket = self._ticket(channel_id)
         target = self._segment_url(ticket, rest)
 
         headers = dict(ticket.headers)
@@ -174,7 +226,7 @@ class TransportService:
         TV app's player sends both and the proxy has changed its mind about
         which one it reads before.
         """
-        ticket = self._playback.ticket(channel_id, ttl=STREAM_TTL)
+        ticket = self._ticket(channel_id)
         if not ticket.licence_url:
             raise ApiError(200, "licence", "ticket has no licence URL")
 

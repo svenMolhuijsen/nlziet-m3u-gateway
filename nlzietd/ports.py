@@ -98,6 +98,29 @@ class NlzietApi(Protocol):
         """Allocate a stream for a live content item; returns the raw payload."""
 
 
+class VodApi(Protocol):
+    """The on-demand half of api.nlziet.nl: the catalogue and its streams.
+
+    A separate port from `NlzietApi` because live TV never needs it, and a
+    test of the live path should not have to fake a film library.
+    """
+
+    def catalogue_page(
+        self, access_token: str, category: str, genre: str,
+        limit: int = 999, offset: int = 0,
+    ) -> list[dict]:
+        """Raw rows of one genre shelf (`Movies`, `Series` or `Programs`)."""
+
+    def series_detail(self, access_token: str, series_id: str) -> dict:
+        """A series' metadata including its seasons."""
+
+    def series_episodes(self, access_token: str, series_id: str) -> list[dict]:
+        """Every available episode, across all seasons."""
+
+    def vod_handshake(self, profile_token: str, content_id: str) -> dict:
+        """Allocate an on-demand stream; returns the raw payload."""
+
+
 class Catalogue(Protocol):
     """Channel metadata source, by key."""
 
@@ -117,3 +140,18 @@ class Relay(Protocol):
     def get(self, url: str, headers: dict | None = None) -> Reply: ...
 
     def post(self, url: str, body: bytes, headers: dict | None = None) -> Reply: ...
+
+
+class Store(Protocol):
+    """Where synced NLZiet data is kept between syncs and restarts.
+
+    Values are JSON-shaped snapshots replaced whole; `synced_at` is the only
+    thing a caller asks about them.
+    """
+
+    def get(self, key: str) -> tuple[float, object] | None: ...
+
+    def put(self, key: str, value: object, synced_at: float | None = None) -> None: ...
+
+    def delete_prefix_except(self, prefix: str, keep: set[str]) -> None: ...
+
