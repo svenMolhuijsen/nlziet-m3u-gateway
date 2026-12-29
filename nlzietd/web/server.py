@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import re
+import os
 import ssl
 import sys
 import urllib.parse
@@ -453,6 +454,15 @@ def make_server(
                 return
             super().handle_error(request, client_address)
 
+    # Browser apps (e.g. a web IPTV player) can only read the playlist, guide and
+    # manifests cross-origin when we name their origin. Opt-in and exact-match:
+    # NLZIETD_CORS_ORIGINS="https://a.example,https://b.example". Empty = no CORS.
+    cors_origins = {
+        o.strip().rstrip("/")
+        for o in os.environ.get("NLZIETD_CORS_ORIGINS", "").split(",")
+        if o.strip()
+    }
+
     class _Handler(BaseHTTPRequestHandler):
         server_version = f"nlzietd/{__version__}"
         protocol_version = "HTTP/1.1"  # keep-alive: players reuse connections
@@ -467,6 +477,29 @@ def make_server(
 
         def do_POST(self):  # noqa: N802
             self._respond("POST")
+
+        def do_OPTIONS(self):  # noqa: N802 - CORS preflight from browser players
+            self.send_response(204 if self._cors_origin() else 403)
+            self._send_cors()
+            self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
+            self.send_header(
+                "Access-Control-Allow-Headers",
+                self.headers.get("Access-Control-Request-Headers") or "Content-Type",
+            )
+            self.send_header("Access-Control-Max-Age", "600")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def _cors_origin(self):
+            origin = (self.headers.get("Origin") or "").rstrip("/")
+            return origin if origin and origin in cors_origins else None
+
+        def _send_cors(self) -> None:
+            origin = self._cors_origin()
+            if origin:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Access-Control-Expose-Headers", "Content-Length, Content-Type")
+                self.send_header("Vary", "Origin")
 
         def _request(self, method: str) -> Request:
             split = urllib.parse.urlsplit(self.path)
@@ -508,6 +541,7 @@ def make_server(
             # would be a lie, and with keep-alive a wrong length hangs the
             # player instead of failing it.
             self.send_header("Content-Length", str(len(reply.body)))
+            self._send_cors()
             self.end_headers()
             if method != "HEAD":
                 self.wfile.write(reply.body)
