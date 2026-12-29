@@ -166,6 +166,7 @@ def build_router(
     epg=None,
     vod=None,
     credentials=None,
+    store=None,
 ) -> Router:
     router = Router()
 
@@ -582,6 +583,34 @@ def build_router(
     router.add("GET", r"/get\.php", xtream_m3u)
     router.add("GET", r"/xmltv\.php", xtream_xmltv)
     router.add("GET", r"/live/(?P<user>[^/]+)/(?P<pw>[^/]+)/(?P<num>\d+)\.[A-Za-z0-9]+.*", xtream_live)
+    # The address people should put in their apps. The page shows links built
+    # from it; it defaults to the address the browser used, which is wrong
+    # when that was localhost or a LAN IP and the apps live on a tailnet.
+    PUBLIC_URL_KEY = "web:public_url"
+
+    def public_url_get(request, _match):
+        saved = store.get(PUBLIC_URL_KEY) if store is not None else None
+        return _json({"public_url": saved[1] if saved else "",
+                      "seen": f"{request.scheme}://{request.host}"})
+
+    def public_url_set(request, _match):
+        if store is None:
+            return _error(404, "no settings store")
+        try:
+            value = str(json.loads(request.body or b"{}").get("public_url") or "").strip().rstrip("/")
+        except ValueError:
+            return _error(400, "body must be JSON")
+        if value:
+            parsed = urllib.parse.urlparse(value)
+            if parsed.scheme not in ("http", "https") or not parsed.netloc or parsed.path or parsed.query:
+                return _error(400, "vul een adres in als https://naam.voorbeeld.ts.net (zonder pad)")
+            store.put(PUBLIC_URL_KEY, value)
+        else:
+            store.delete_prefix_except(PUBLIC_URL_KEY, set())
+        return public_url_get(request, _match)
+
+    router.add("GET", r"/api/settings", public_url_get)
+    router.add("POST", r"/api/settings", public_url_set)
     router.add("GET", r"/api/xtream", xtream_settings)
     router.add("POST", r"/api/xtream", xtream_settings_save)
     router.add("GET", r"/(?:movie|series)/(?P<user>[^/]+)/(?P<pw>[^/]+)/(?P<num>\d+)\.mpd.*", vod_manifest)

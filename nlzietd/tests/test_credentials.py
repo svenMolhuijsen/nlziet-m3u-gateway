@@ -104,3 +104,37 @@ class CredentialRouteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PublicUrlTests(unittest.TestCase):
+    """The address shown to people for their apps (step 2 on the page)."""
+
+    def setUp(self):
+        self.router = build_router(
+            catalogue=None, playback=None, session=None, profiles=None,
+            transport=None, debug=False, store=MemoryStore(),
+        )
+
+    def call(self, method, payload=None):
+        return self.router.dispatch(Request(
+            method=method, path="/api/settings", raw_path="/api/settings", query={},
+            headers={"host": "192.168.1.5:8099"},
+            body=json.dumps(payload or {}).encode(), secure=False))
+
+    def test_defaults_to_nothing_and_reports_what_the_browser_used(self):
+        body = json.loads(self.call("GET").body)
+        self.assertEqual(body, {"public_url": "", "seen": "http://192.168.1.5:8099"})
+
+    def test_saves_a_clean_address(self):
+        body = json.loads(self.call("POST", {"public_url": "https://nlziet.example.ts.net/"}).body)
+        self.assertEqual(body["public_url"], "https://nlziet.example.ts.net")
+        self.assertEqual(json.loads(self.call("GET").body)["public_url"], "https://nlziet.example.ts.net")
+
+    def test_refuses_paths_and_other_schemes(self):
+        for bad in ("ftp://x.ts.net", "https://x.ts.net/playlist.m3u", "nlziet.ts.net"):
+            self.assertEqual(self.call("POST", {"public_url": bad}).status, 400, bad)
+
+    def test_empty_clears_it(self):
+        self.call("POST", {"public_url": "https://a.ts.net"})
+        self.call("POST", {"public_url": ""})
+        self.assertEqual(json.loads(self.call("GET").body)["public_url"], "")

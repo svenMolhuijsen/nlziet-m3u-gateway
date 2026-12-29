@@ -181,6 +181,7 @@ def build(settings: Settings) -> App:
         epg=epg,
         vod=vod,
         credentials=XtreamCredentials(store),
+        store=store,
     )
     return App(settings, session, profiles, playback, transport, pairing, stream, router,
                epg, vod)

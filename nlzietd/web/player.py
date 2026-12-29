@@ -64,7 +64,7 @@ PLAYER_PAGE = """<!doctype html>
   header nav a:hover { color: var(--text); background: var(--panel-2); }
 
   /* -- layout ------------------------------------------------------------ */
-  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1.25rem;
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 1.5rem;
          padding: 1.25rem; max-width: 1600px; margin: 0 auto; }
   @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
 
@@ -106,6 +106,40 @@ PLAYER_PAGE = """<!doctype html>
   #channels .bar { height: 3px; margin-top: .3rem; }
   .empty { color: var(--faint); padding: 1rem; font-size: .85rem; }
 
+  /* -- guide (left) and demo (right) ------------------------------------- */
+  .guide { min-width: 0; display: grid; gap: 1rem; align-content: start; }
+  .hello h2 { margin: .25rem 0 .3rem; font-size: 1.45rem; }
+  .hello p { margin: 0; color: var(--muted); }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.25rem; }
+  .step h3 { margin: 0 0 .55rem; font-size: 1.05rem; display: flex; align-items: center; gap: .6rem; }
+  .step h3 b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem;
+               background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1a0d06; }
+  .step > p { margin: 0 0 .6rem; color: var(--muted); font-size: .92rem; }
+  .step strong { color: var(--text); }
+  .step code { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: .05rem .35rem;
+               font: .82rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); }
+  .checks { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .4rem; font-size: .9rem; color: var(--muted); }
+  .checks li { padding-left: 1.6rem; position: relative; }
+  .checks li::before { position: absolute; left: 0; top: 0; font-weight: 700; }
+  .checks .yes::before { content: "✓"; color: var(--ok); }
+  .checks .no::before { content: "✕"; color: var(--err); }
+  .checks .maybe::before { content: "?"; color: var(--accent-2); }
+  .addr { display: flex; gap: .5rem; margin: 0 0 .4rem; }
+  .addr input { flex: 1; min-width: 0; background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+                border-radius: 10px; padding: .55rem .7rem; font: .9rem ui-monospace, SFMono-Regular, Menlo, monospace; }
+  #addrnote.warn { color: var(--accent-2); } #addrnote.ok { color: var(--ok); }
+  .step .tip { margin: .45rem 0 0; }
+  .step.links { margin-top: 0; }
+  aside .demo { padding: .8rem .8rem 0; }
+  aside .screen { border-radius: 10px; }
+  aside .nowbar { margin-top: .6rem; gap: .65rem; }
+  aside .nowbar img { width: 40px; height: 40px; padding: 5px; border-radius: 9px; }
+  aside .nowbar h2 { font-size: .95rem; }
+  aside .nowbar .prog { font-size: .82rem; }
+  aside #status { margin: .4rem 0 .2rem; }
+  aside .search { border-top: 1px solid var(--line); }
+  aside { max-height: none; }
+  aside #channels { max-height: 52vh; }
   /* -- pairing card ------------------------------------------------------- */
   /* Read from a sofa: big code, big QR, three short steps. */
   #pairing { grid-column: 1 / -1; display: grid; place-items: center; padding: 2rem 0 3rem; }
@@ -186,7 +220,7 @@ PLAYER_PAGE = """<!doctype html>
   .advanced { margin-top: 1rem; }
   .advanced summary { cursor: pointer; color: var(--muted); font-size: .88rem; margin-bottom: .75rem; }
   .advanced[open] summary { color: var(--text); }
-  body.pairing main > .stage, body.pairing main > aside { display: none; }
+  body.pairing main > .guide, body.pairing main > aside { display: none; }
 </style>
 </head>
 <body>
@@ -222,26 +256,42 @@ PLAYER_PAGE = """<!doctype html>
     </div>
   </section>
 
-  <div class="stage">
-    <div class="screen"><video id="video" controls autoplay muted playsinline></video></div>
-    <div class="nowbar">
-      <img id="nowlogo" alt="" hidden>
-      <div class="meta">
-        <h2 id="nowname">&nbsp;</h2>
-        <div class="prog" id="nowtitle"></div>
-        <div class="bar"><i id="nowbar"></i></div>
-        <div class="next" id="nownext"></div>
-      </div>
-    </div>
-    <p id="status">laden…</p>
+  <div class="guide">
+    <section class="hello">
+      <h2>Gelukt, NLZiet is gekoppeld</h2>
+      <p>Rechts speelt een voorbeeld zonder geluid. Hieronder zet je in vier stappen je eigen tv-app of speler op.</p>
+    </section>
 
-    <section class="links" aria-label="Kijken in je eigen app">
-      <h3>Kijken op je tv, telefoon of in een andere app</h3>
-      <p>Je hoeft niets technisch te weten. Zo werkt het:</p>
+    <section class="step">
+      <h3><b>1</b>Kan je apparaat het afspelen?</h3>
+      <p>NLZiet beveiligt zijn zenders met <strong>Widevine</strong>, een kopieerbeveiliging van Google. Je app én je apparaat moeten dat ondersteunen, anders blijft het beeld zwart.</p>
+      <ul class="checks">
+        <li class="yes"><strong>Android TV, Google TV, Chromecast met Google TV, Nvidia Shield:</strong> bijna altijd, en in de beste kwaliteit.</li>
+        <li class="yes"><strong>Computer met Chrome, Edge of Firefox:</strong> ja, via een https-adres (zie stap 2).</li>
+        <li class="no"><strong>iPhone, iPad, Apple TV en Safari:</strong> nee, Apple gebruikt een eigen systeem.</li>
+        <li class="maybe"><strong>Goedkope Android-kastjes zonder Play Store:</strong> vaak niet.</li>
+      </ul>
+      <p class="tip">Twijfel je? Installeer op je Android-apparaat de gratis app <a href="https://play.google.com/store/apps/details?id=com.androidfung.drminfo" target="_blank" rel="noreferrer">DRM Info</a>. Staat daar <em>Widevine</em> met <em>L1</em>, dan krijg je het beste beeld; <em>L3</em> werkt ook, in lagere kwaliteit.</p>
+    </section>
+
+    <section class="step">
+      <h3><b>2</b>Klopt het adres van deze server?</h3>
+      <p>Dit is het adres dat je straks in je app invult. Je tv of telefoon moet het kunnen bereiken.</p>
+      <form id="addrform" class="addr">
+        <input id="addr" name="addr" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Adres van deze server">
+        <button class="btn primary" type="submit">Opslaan</button>
+      </form>
+      <p id="addrnote" class="tip"></p>
+      <p class="tip"><strong>Gebruik je Tailscale?</strong> Vul dan je Tailscale-adres in, bijvoorbeeld <code>https://nlziet.jouw-netwerk.ts.net</code>. Dat werkt overal waar Tailscale aanstaat, en het is meteen https.</p>
+      <p class="tip"><strong>Waarom https?</strong> Kijken in de browser kan alleen via een https-adres (of op de server zelf via <code>localhost</code>). Tv-apps zoals OpenTV en Kodi werken ook met een gewoon http-adres.</p>
+    </section>
+
+    <section class="step links" aria-label="Kijken in je eigen app">
+      <h3><b>3</b>Zet je app op</h3>
       <ol class="easy">
         <li><b>1</b><div><strong>Installeer een app.</strong> Op een Android/Google TV: <em>OpenTV</em> uit de Play Store. Op de computer: <em>IPTVnator</em> (zet bij instellingen de speler op ‘HTML5 Player’).</div></li>
         <li><b>2</b><div><strong>Kies in de app ‘bron toevoegen’ en dan ‘Xtream’.</strong> Dat is gewoon een soort inlog.</div></li>
-        <li><b>3</b><div><strong>Vul in:</strong> bij server het adres hieronder, en <span id="loginhint">bij gebruikersnaam en wachtwoord allebei <code>nlziet</code></span>. Klaar: zenders, films en series verschijnen vanzelf.</div></li>
+        <li><b>3</b><div><strong>Vul in:</strong> bij server het adres hieronder, en <span id="loginhint">bij gebruikersnaam en wachtwoord allebei <code>nlziet</code></span>. Zenders, films en series verschijnen vanzelf.</div></li>
       </ol>
       <div class="linkcard hero">
         <b>Serveradres</b>
@@ -262,27 +312,41 @@ PLAYER_PAGE = """<!doctype html>
           <p class="tip">Na het wijzigen moet je het nieuwe wachtwoord ook in je apps invullen. Zonder ingestelde inlog werkt elke naam en elk wachtwoord.</p>
         </form>
       </details>
-      <p class="tip">Werkt live tv niet in OpenTV? Voeg daar dan ook de playlist toe (onder ‘Voor gevorderden’); films en series blijven via de inlog gaan. Je tv of telefoon moet dit adres wel kunnen bereiken, bijvoorbeeld via hetzelfde Tailscale-netwerk.</p>
-      <details class="advanced">
-        <summary>Voor gevorderden: playlist en gids</summary>
-        <div class="linkgrid">
-          <div class="linkcard">
-            <b>Playlist (M3U)</b>
-            <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u">Kopieer</button></div>
-            <span>live tv met de Widevine-regels, voor Kodi, OpenTV en OTT Navigator</span>
-          </div>
-          <div class="linkcard">
-            <b>Gids (XMLTV)</b>
-            <div class="copyrow"><code data-link="epg"></code><button data-copy="epg">Kopieer</button></div>
-            <span>vandaag tot in de nacht, voor alle zenders</span>
-          </div>
+    </section>
+
+    <section class="step">
+      <h3><b>4</b>Xtream of playlist?</h3>
+      <p>De Xtream-inlog bevat in principe alles: live tv, films, series en de gids. In de praktijk spelen sommige apps live tv toch alleen via de <strong>playlist (M3U)</strong> af, OpenTV bijvoorbeeld. Werkt live tv niet, voeg dan ook de playlist en de gids hieronder toe. Films en series blijven gewoon via de inlog gaan.</p>
+      <div class="linkgrid">
+        <div class="linkcard">
+          <b>Playlist (M3U)</b>
+          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u">Kopieer</button></div>
+          <span>live tv, voor Kodi, OpenTV en OTT Navigator</span>
         </div>
-        <a class="more" href="/setup">Welke apps werken, en waarom →</a>
-      </details>
+        <div class="linkcard">
+          <b>Gids (XMLTV)</b>
+          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg">Kopieer</button></div>
+          <span>vandaag tot in de nacht, voor alle zenders</span>
+        </div>
+      </div>
+      <a class="more" href="/setup">Welke apps werken, en waarom →</a>
     </section>
   </div>
 
   <aside>
+    <div class="demo">
+      <div class="screen"><video id="video" controls autoplay muted playsinline></video></div>
+      <div class="nowbar">
+        <img id="nowlogo" alt="" hidden>
+        <div class="meta">
+          <h2 id="nowname">&nbsp;</h2>
+          <div class="prog" id="nowtitle"></div>
+          <div class="bar"><i id="nowbar"></i></div>
+          <div class="next" id="nownext"></div>
+        </div>
+      </div>
+      <p id="status">laden…</p>
+    </div>
     <div class="search"><input id="filter" type="search" placeholder="Zoek een zender…" aria-label="Zoek een zender"></div>
     <ul id="channels" role="listbox" aria-label="Zenders"><li class="empty">zenders laden…</li></ul>
   </aside>
@@ -682,8 +746,53 @@ async function start() {
 // -- connect your apps ------------------------------------------------------
 // Built from location.origin, like everything else on the page, so the links
 // are right on localhost, a LAN address and a tailnet name alike.
-const LINKS = { xtream: origin, m3u: origin + '/playlist.m3u', epg: origin + '/epg.xml' };
-for (const el of document.querySelectorAll('[data-link]')) el.textContent = LINKS[el.dataset.link];
+let LINKS = {};
+function paintLinks(base) {
+  LINKS = { xtream: base, m3u: base + '/playlist.m3u', epg: base + '/epg.xml' };
+  for (const el of document.querySelectorAll('[data-link]')) el.textContent = LINKS[el.dataset.link];
+}
+paintLinks(origin);
+
+// -- the server's address (step 2) ---------------------------------------------
+// Defaults to what this browser used. That is wrong for the apps when it was
+// localhost or a LAN address and the TV is on a tailnet, so the page says so
+// and lets the owner save the right one; every link above follows it.
+const addrInput = document.getElementById('addr');
+const addrNote = document.getElementById('addrnote');
+function isPrivate(host) {
+  const o = host.split('.').map(Number);
+  if (o.length !== 4 || o.some((n) => Number.isNaN(n))) return false;
+  return o[0] === 10 || (o[0] === 192 && o[1] === 168) || (o[0] === 172 && o[1] >= 16 && o[1] <= 31);
+}
+function judgeAddress(value) {
+  let host = '';
+  try { host = new URL(value).hostname; } catch (err) { return ['warn', 'Dit is geen geldig adres.']; }
+  if (host === 'localhost' || host.startsWith('127.')) return ['warn', 'Dit adres werkt alleen op de server zelf. Vul het adres in dat je tv kan bereiken.'];
+  if (isPrivate(host)) return ['warn', 'Dit is een thuisnetwerk-adres: het werkt alleen thuis, en zonder https niet in de browser.'];
+  if (host.endsWith('.ts.net')) return ['ok', 'Tailscale-adres: werkt overal waar Tailscale aanstaat, en is https.'];
+  return ['ok', value.startsWith('https://') ? 'Ziet er goed uit.' : 'Let op: zonder https kun je niet in de browser kijken.'];
+}
+function paintAddress(value, saved) {
+  addrInput.value = value;
+  const [kind, text] = judgeAddress(value);
+  addrNote.className = 'tip ' + kind;
+  addrNote.textContent = (saved ? 'Opgeslagen. ' : '') + text;
+  let clean = value; while (clean.endsWith('/')) clean = clean.slice(0, -1);
+  paintLinks(clean);
+}
+fetch(origin + '/api/settings').then((r) => r.ok ? r.json() : null).then((cfg) => {
+  paintAddress((cfg && cfg.public_url) || origin, false);
+}).catch(() => paintAddress(origin, false));
+document.getElementById('addrform').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const response = await fetch(origin + '/api/settings', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ public_url: addrInput.value.trim() }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) { addrNote.className = 'tip warn'; addrNote.textContent = body.error || 'Opslaan mislukt.'; return; }
+  paintAddress(body.public_url || origin, true);
+});
 for (const button of document.querySelectorAll('[data-copy]')) {
   button.addEventListener('click', async () => {
     try {
