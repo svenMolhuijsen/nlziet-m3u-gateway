@@ -31,6 +31,7 @@ from .services.profile import ProfileSessions
 from .services.session import SessionService
 from .services.transport import TransportService
 from .services.credentials import XtreamCredentials
+from .services.settings import AppSettings, ArrangedCatalogue, SyncState
 from .services.vod import IdMap, VodService
 from .web.epg import EpgService
 from .web.server import Router, build_router, make_server, server_context
@@ -138,7 +139,24 @@ def build(settings: Settings) -> App:
         profile_id=settings.profile_id,
         skew=settings.refresh_skew,
     )
-    catalogue = DutCatalogue(settings.catalog_url, settings.catalog_cache)
+    # Synced NLZiet data (guide rows, the on-demand catalogue, opened series)
+    # lives in one SQLite file, so players and restarts read it instead of
+    # asking NLZiet. Only the background sync (`sync_forever`) refreshes it.
+    settings.state_dir.mkdir(parents=True, exist_ok=True)
+    db = settings.state_dir / "tvtolk.db"
+    legacy = settings.state_dir / "nlzietd.db"
+    if legacy.exists() and not db.exists():
+        # Renamed from nlzietd: keep the synced catalogue, login and settings.
+        for suffix in ("", "-wal", "-shm"):
+            old = legacy.with_name(legacy.name + suffix)
+            if old.exists():
+                old.rename(db.with_name(db.name + suffix))
+    data = SqliteStore(db)
+    app_settings = AppSettings(data)
+    # Players see the channels as arranged on the settings page (hidden ones
+    # left out, chosen order); the settings page itself sees all of them.
+    catalogue = ArrangedCatalogue(
+        DutCatalogue(settings.catalog_url, settings.catalog_cache), app_settings)
     playback = PlaybackService(
         api=api,
         catalogue=catalogue,
@@ -159,41 +177,37 @@ def build(settings: Settings) -> App:
     # (the QR image), just not a video. Resolving the encoder here, once, keeps
     # the web layer from knowing about PATH or a config variable.
     stream = PairingStream(ffmpeg=settings.ffmpeg)
-    # Synced NLZiet data (guide rows, the on-demand catalogue, opened series)
-    # lives in one SQLite file, so players and restarts read it instead of
-    # asking NLZiet. Only the background sync (`sync_forever`) refreshes it.
-    settings.state_dir.mkdir(parents=True, exist_ok=True)
-    db = settings.state_dir / "tvtolk.db"
-    legacy = settings.state_dir / "nlzietd.db"
-    if legacy.exists() and not db.exists():
-        # Renamed from nlzietd: keep the synced catalogue, login and settings.
-        for suffix in ("", "-wal", "-shm"):
-            old = legacy.with_name(legacy.name + suffix)
-            if old.exists():
-                old.rename(db.with_name(db.name + suffix))
-    store = SqliteStore(db)
-    epg = EpgService(api=api, catalogue=catalogue, session=session, store=store)
+    epg = EpgService(api=api, catalogue=catalogue, session=session, store=data,
+                     days=app_settings.guide_days)
     # Player-facing film/series numbers must survive restarts (favourites,
     # resume points), so the id map lives in the state directory.
-    vod = VodService(api=api, session=session, store=store,
+    vod = VodService(api=api, session=session, store=data,
                      ids=IdMap(settings.state_dir / "vod_ids.json"))
+    sync_state = SyncState()
     router = build_router(
         catalogue,
         playback,
         session,
         profiles,
         transport,
-        settings.debug_routes,
+        app_settings.debug_routes,
         tls_port=settings.tls_port if settings.tls_cert else None,
         pairing=pairing,
         stream=stream,
         epg=epg,
         vod=vod,
-        credentials=XtreamCredentials(store),
-        store=store,
+        credentials=XtreamCredentials(data),
+        store=data,
+        app_settings=app_settings,
+        sync=sync_state,
+        api=api,
     )
-    return App(settings, session, profiles, playback, transport, pairing, stream, router,
-               epg, vod)
+    app = App(settings, session, profiles, playback, transport, pairing, stream, router,
+              epg, vod)
+    app.app_settings = app_settings
+    sync_state.runner = lambda: sync_once(app)
+    app.sync_state = sync_state
+    return app
 
 
 SYNC_EVERY = 60 * 60
@@ -220,6 +234,9 @@ def sync_once(app: "App") -> None:
             app.epg.sync()
         except Exception as err:  # noqa: BLE001
             print(f"sync: guide failed: {err}", flush=True)
+    state = getattr(app, "sync_state", None)
+    if state is not None:
+        state.mark()
 
 
 def sync_forever(app: "App", every: int = SYNC_EVERY) -> None:
@@ -238,7 +255,8 @@ def main(argv: list[str] | None = None) -> int:
         return pair(settings)
     app = build(settings)
     server = make_server(settings.host, settings.port, app.router,
-                         log=settings.log_requests)
+                         log=app.app_settings.log_requests,
+                            cors=app.app_settings.cors_origins)
 
     # The https listener is optional, but without it nothing in a browser can
     # play: EME is a secure-context API, so Chrome/Edge hide it from a plain
@@ -248,7 +266,8 @@ def main(argv: list[str] | None = None) -> int:
     if settings.tls_cert and settings.tls_key:
         tls = server_context(settings.tls_cert, settings.tls_key)
         https = make_server(settings.host, settings.tls_port, app.router, tls,
-                            log=settings.log_requests)
+                            log=app.app_settings.log_requests,
+                            cors=app.app_settings.cors_origins)
 
     state = app.session.status()
     print(

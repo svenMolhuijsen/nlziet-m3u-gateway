@@ -160,6 +160,37 @@ PLAYER_PAGE = """<!doctype html>
   .warnbox { border: 1px solid #6b5420; background: linear-gradient(180deg, rgba(255,181,71,.12), rgba(255,181,71,.03));
              border-radius: var(--radius); padding: .9rem 1.1rem; }
   .warnbox[hidden] { display: none; }
+  /* -- settings view ------------------------------------------------------ */
+  #settingsview { display: none; }
+  body.settings-mode #settingsview { display: grid; gap: 1rem; align-content: start; width: 100%; max-width: 860px; justify-self: center; }
+  body.settings-mode main { grid-template-columns: minmax(0, 1fr); }
+  body.settings-mode main > :not(#settingsview) { display: none !important; }
+  #settingsview h2 { margin: 0; font-size: 1.35rem; }
+  #settingsview h3 { margin: 0 0 .6rem; font-size: 1.02rem; }
+  #settingsview .row { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .45rem 0;
+                       border-top: 1px solid var(--line); }
+  #settingsview .row:first-of-type { border-top: 0; }
+  #settingsview .row > span:first-child { flex: 1; min-width: 12rem; }
+  #settingsview .row small { display: block; color: var(--faint); font-size: .8rem; }
+  #settingsview select, #settingsview textarea, #settingsview input[type=text], #settingsview input[type=password] {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    padding: .45rem .6rem; font: inherit; }
+  #settingsview textarea { width: 100%; min-height: 4.5rem; font: .82rem ui-monospace, Menlo, monospace; }
+  #settingsview .msg { font-size: .85rem; color: var(--muted); }
+  #settingsview .msg.err { color: #ff7b72; }
+  #settingsview .msg.ok { color: var(--ok); }
+  .chlist { list-style: none; margin: 0; padding: 0; max-height: 26rem; overflow: auto; border: 1px solid var(--line);
+            border-radius: 10px; }
+  .chlist li { display: grid; grid-template-columns: 1.6rem 34px minmax(0, 1fr) auto; gap: .6rem; align-items: center;
+               padding: .35rem .6rem; border-top: 1px solid var(--line); }
+  .chlist li:first-child { border-top: 0; }
+  .chlist li.off { opacity: .45; }
+  .chlist img { width: 34px; height: 22px; object-fit: contain; }
+  .chlist .mv { background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); border-radius: 6px;
+                padding: .1rem .45rem; cursor: pointer; font: inherit; }
+  .chlist .mv:disabled { opacity: .3; cursor: default; }
+  .settingsgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem 1rem; }
+  @media (max-width: 760px) { .settingsgrid { grid-template-columns: 1fr; } }
   .warnbox b { color: var(--accent-2); }
   .warnbox p { margin: .35rem 0 0; color: var(--muted); font-size: .9rem; }
   .warnbox strong { color: var(--text); }
@@ -284,9 +315,10 @@ PLAYER_PAGE = """<!doctype html>
   <div class="brand"><span class="mark">T</span>TVtolk <small>voor NLZiet</small></div>
   <div class="spacer"></div>
   <span class="pill" id="sessionpill"><span class="dot" id="sessiondot"></span><span id="sessiontext">verbinden…</span></span>
-  <nav><button class="lang" id="langtoggle" type="button">EN</button><a href="#apps" data-i18n="t0" id="appslink">Alle apps</a></nav>
+  <nav><button class="lang" id="langtoggle" type="button">EN</button><a href="#apps" data-i18n="t0" id="appslink">Alle apps</a><a href="#instellingen" data-i18n="t43" id="settingslink">Instellingen</a></nav>
 </header>
 <main>
+  <section id="settingsview" aria-label="Instellingen"></section>
   <section id="pairing" hidden>
     <div class="card">
       <div>
@@ -357,6 +389,7 @@ PLAYER_PAGE = """<!doctype html>
     <section class="step links" aria-label="Kijken in je eigen app">
       <h3 data-i18n="t27"><b>3</b>Zet je app op</h3>
       <p data-i18n="t28"><strong>Kies een IPTV-app en voeg een bron toe.</strong> Welke vorm een app aanneemt is vrij willekeurig: de ene app accepteert geen M3U, de andere geen Xtream. Begin daarom altijd met A. Werkt live tv daarmee meteen, voeg dan B toe voor films en series, en let op dat je daarbij niet dezelfde zenders nog een keer toevoegt. Werkt A niet, probeer dan B.</p>
+      <p class="tip" data-i18n="t44"><strong>Door ons getest en werkt goed:</strong> OpenTV op Android TV (live tv, gids, films en series) en IPTVnator op de computer (films en series).</p>
       <div class="options">
         <div class="option recommended">
           <div class="opthead"><b data-i18n="t41">A · Live tv (M3U)</b><span class="badge" data-i18n="t34">begin hier</span></div>
@@ -435,7 +468,7 @@ PLAYER_PAGE = """<!doctype html>
 // Dutch when the system language is Dutch, English otherwise; the NL/EN
 // button overrides it and the choice is remembered in this browser.
 const EN = {
-"t0": "All apps", "sv0": "NLZiet", "sv1": "your subscription", "sv2": "TVtolk", "sv3": "this server, at your home", "sv4": "Your TV", "sv5": "or phone, browser", "sv6": "encrypted stream", "sv7": "M3U · Xtream", "sv8": "config", "sv9": "login", "svcap": "TVtolk signs in to NLZiet once and translates the channels, guide and films into M3U and Xtream for your TV. Your app sends its config back. The stream stays encrypted: only your app decrypts it, with Widevine.", "cp": "Copy",
+"t0": "All apps", "t43": "Settings", "sv0": "NLZiet", "sv1": "your subscription", "sv2": "TVtolk", "sv3": "this server, at your home", "sv4": "Your TV", "sv5": "or phone, browser", "sv6": "encrypted stream", "sv7": "M3U · Xtream", "sv8": "config", "sv9": "login", "svcap": "TVtolk signs in to NLZiet once and translates the channels, guide and films into M3U and Xtream for your TV. Your app sends its config back. The stream stays encrypted: only your app decrypts it, with Widevine.", "cp": "Copy",
 "t1": "Link TVtolk to NLZiet",
 "t2": "<b>1</b><span>Scan the QR code with your phone, or open <strong>id.nlziet.nl/device</strong>.</span>",
 "t3": "<b>2</b><span>Sign in with your <strong>NLZiet account</strong>.</span>",
@@ -463,6 +496,7 @@ const EN = {
 "t26": "Change the address above if you opened this page via <code>localhost</code> or another address than your apps use, if you set up Tailscale or a domain later, or if the server’s IP address changed.",
 "t27": "<b>3</b>Set up your app",
 "t28": "<strong>Pick an IPTV app and add a source.</strong> Which form an app takes is fairly random: one app does not accept an M3U, another does not accept Xtream. So always start with A. If live TV works with it right away, add B for films and series, and take care not to add the same channels a second time. If A does not work, try B.",
+"t44": "<strong>Tested by us and works well:</strong> OpenTV on Android TV (live TV, guide, films and series) and IPTVnator on a computer (films and series).",
 "t29": "B · Films and series (Xtream)",
 "t30": "then",
 "t31": "<strong>NLZiet's films and series</strong>, with posters and episodes. This login brings the channels too. Already have live TV through A? Then turn those channels off, or skip them if the app asks.",
@@ -1014,9 +1048,185 @@ document.getElementById('loginclear').addEventListener('click', async () => {
   } catch (err) { loginNote(err.message, 'err'); }
 });
 
+// -- settings view -------------------------------------------------------------
+// Opened with #instellingen. Built from /api/admin with createElement only:
+// channel names come from NLZiet and never go through innerHTML. Once an
+// Xtream login is set the API wants it (HTTP Basic); it is kept for this tab.
+const settingsView = document.getElementById('settingsview');
+let adminAuth = sessionStorage.getItem('tvtolk-admin') || '';
+function el(tag, attrs, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'text') node.textContent = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (v === true) node.setAttribute(k, '');
+    else if (v !== false && v != null) node.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid != null) node.append(kid);
+  return node;
+}
+async function adminCall(path, method, body) {
+  const headers = { 'content-type': 'application/json' };
+  if (adminAuth) headers.authorization = 'Basic ' + adminAuth;
+  const response = await fetch(origin + path, { method: method || 'GET', headers,
+                                                body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) { const e = new Error(data.error || '401'); e.auth = true; throw e; }
+  if (!response.ok && response.status !== 429) throw new Error(data.error || String(response.status));
+  return data;
+}
+function when(epoch) {
+  if (!epoch) return t('nog niet', 'not yet');
+  return new Date(epoch * 1000).toLocaleString(LANG === 'en' ? 'en-GB' : 'nl-NL', { dateStyle: 'short', timeStyle: 'short' });
+}
+function card(title, ...kids) { return el('section', { class: 'step' }, el('h3', { text: title }), ...kids); }
+function row(label, hint, control) {
+  return el('div', { class: 'row' }, el('span', {}, label, hint ? el('small', { text: hint }) : null), control);
+}
+function settingsLogin(message) {
+  const user = el('input', { type: 'text', autocomplete: 'username', placeholder: t('gebruikersnaam', 'username') });
+  const pass = el('input', { type: 'password', autocomplete: 'current-password', placeholder: t('wachtwoord', 'password') });
+  const note = el('span', { class: 'msg err', text: message || '' });
+  const form = el('form', { onsubmit: (event) => {
+    event.preventDefault();
+    adminAuth = btoa(unescape(encodeURIComponent(user.value + ':' + pass.value)));
+    sessionStorage.setItem('tvtolk-admin', adminAuth);
+    loadSettings();
+  } }, el('div', { class: 'row' }, user, pass, el('button', { class: 'btn primary', type: 'submit', text: t('Inloggen', 'Log in') }), note));
+  settingsView.replaceChildren(settingsHeader(), card(t('Inloggen', 'Log in'),
+    el('p', { class: 'tip', text: t('De instellingen zijn beveiligd met de Xtream-inlog uit stap 3.', 'Settings are protected by the Xtream login from step 3.') }), form));
+  user.focus();
+}
+function settingsHeader() {
+  return el('div', { class: 'row' }, el('span', {}, el('h2', { text: t('Instellingen', 'Settings') })),
+            el('a', { class: 'btn', href: '#', text: t('Terug', 'Back') }));
+}
+async function loadSettings() {
+  let data;
+  try { data = await adminCall('/api/admin'); }
+  catch (err) {
+    if (err.auth) {
+      const tried = Boolean(adminAuth);
+      adminAuth = ''; sessionStorage.removeItem('tvtolk-admin');
+      return settingsLogin(tried ? t('Onjuiste gebruikersnaam of wachtwoord.', 'Wrong username or password.') : '');
+    }
+    settingsView.replaceChildren(settingsHeader(), el('p', { class: 'msg err', text: err.message }));
+    return;
+  }
+  renderSettings(data);
+}
+function renderSettings(data) {
+  const s = data.settings;
+  const note = el('span', { class: 'msg' });
+  async function save(changes, okText) {
+    note.className = 'msg'; note.textContent = t('opslaan…', 'saving…');
+    try {
+      Object.assign(s, await adminCall('/api/admin/settings', 'POST', changes));
+      note.className = 'msg ok'; note.textContent = okText || t('Opgeslagen.', 'Saved.');
+    } catch (err) {
+      if (err.auth) return settingsLogin(t('Log opnieuw in.', 'Log in again.'));
+      note.className = 'msg err'; note.textContent = err.message;
+    }
+  }
+  const parts = [settingsHeader()];
+  if (!data.protected) {
+    parts.push(el('div', { class: 'warnbox' }, el('b', { text: t('Iedereen op je netwerk kan deze instellingen wijzigen', 'Anyone on your network can change these settings') }),
+      el('p', { text: t('Stel een Xtream-inlog in (stap 3, ‘Inlog instellen of wijzigen’); daarna vraagt deze pagina erom.', 'Set an Xtream login (step 3, ‘Set or change the login’); this page will then ask for it.') })));
+  }
+
+  // Account
+  const a = data.account;
+  const unpair = el('button', { class: 'btn', type: 'button', text: t('Ontkoppelen', 'Unlink'), onclick: async () => {
+    if (!confirm(t('NLZiet ontkoppelen? Je apps spelen daarna niets af tot je opnieuw koppelt.', 'Unlink NLZiet? Your apps play nothing until you link again.'))) return;
+    try { await adminCall('/api/admin/unpair', 'POST', {}); location.hash = ''; location.reload(); }
+    catch (err) { note.className = 'msg err'; note.textContent = err.message; }
+  } });
+  parts.push(card(t('Account', 'Account'),
+    row(t('NLZiet', 'NLZiet'), a.paired ? (a.can_renew ? t('Gekoppeld; de sessie vernieuwt zichzelf.', 'Linked; the session renews itself.') : t('Gekoppeld, maar kan zichzelf niet vernieuwen.', 'Linked, but cannot renew itself.')) : t('Niet gekoppeld.', 'Not linked.'),
+        a.paired ? unpair : el('a', { class: 'btn primary', href: '#', text: t('Koppelen', 'Link') })),
+    row(t('Profiel', 'Profile'), null, el('code', { text: a.profile || t('eerste profiel', 'first profile') }))));
+
+  // Status
+  const st = data.status;
+  const syncNote = el('span', { class: 'msg' });
+  const syncBtn = el('button', { class: 'btn', type: 'button', text: t('Nu synchroniseren', 'Sync now'), onclick: async () => {
+    try {
+      const r = await adminCall('/api/admin/sync', 'POST', {});
+      syncNote.className = 'msg ' + (r.started ? 'ok' : '');
+      syncNote.textContent = r.started ? t('Gestart; gids en catalogus worden bijgewerkt.', 'Started; guide and catalogue are being updated.')
+                                       : t('Net al gedaan of bezig; probeer het over een paar minuten.', 'Just done or running; try again in a few minutes.');
+    } catch (err) { syncNote.className = 'msg err'; syncNote.textContent = err.message; }
+  } });
+  parts.push(card(t('Status', 'Status'),
+    row(t('Laatste synchronisatie', 'Last sync'), t('Elk uur; gids twee keer per dag, catalogus dagelijks.', 'Every hour; guide twice a day, catalogue daily.'),
+        el('span', {}, el('b', { text: when(st.sync && st.sync.last) }))),
+    row(t('NLZiet-aanroepen vandaag', 'NLZiet calls today'), t('Sinds de server startte.', 'Since the server started.'), el('b', { text: String(st.calls_today ?? '–') })),
+    row(t('Catalogus', 'Catalogue'), null, el('b', { text: st.films + t(' films · ', ' films · ') + st.series + t(' series', ' series') })),
+    el('div', { class: 'row' }, el('span', {}), syncNote, syncBtn)));
+
+  // Guide, catch-up, films and series
+  const options = (from, to, current, label) => el('select', { onchange: (e) => save({ [label]: Number(e.target.value) }) },
+    ...Array.from({ length: to - from + 1 }, (_, i) => el('option', { value: from + i, selected: from + i === current, text: String(from + i) })));
+  const vod = el('input', { type: 'checkbox', checked: s.vod, onchange: (e) => save({ vod: e.target.checked }) });
+  parts.push(card(t('Gids, terugkijken en films', 'Guide, catch-up and films'),
+    row(t('Dagen gids vooruit', 'Guide days ahead'), t('1 = vandaag tot in de nacht. Elke extra dag kost 38 NLZiet-aanroepen per keer bijwerken.', '1 = today into the night. Every extra day costs 38 NLZiet calls per refresh.'), options(1, 3, s.guide_days, 'guide_days')),
+    row(t('Dagen terugkijken', 'Catch-up days'), t('0 = uit. Werkt alleen voor dagen waarvan de server de gids heeft bewaard, en als NLZiet terugkijken toestaat.', '0 = off. Only works for days whose guide the server kept, and when NLZiet allows replay.'), options(0, 7, s.catchup_days, 'catchup_days')),
+    row(t('Films en series via Xtream', 'Films and series via Xtream'), t('Uit: Xtream-apps tonen alleen live tv.', 'Off: Xtream apps show live TV only.'), vod)));
+
+  // Channels: visible and order, saved on every change.
+  const list = el('ul', { class: 'chlist' });
+  const chans = data.channels.slice();
+  function paintChannels() {
+    list.replaceChildren(...chans.map((c, i) => {
+      const box = el('input', { type: 'checkbox', checked: !c.hidden, 'aria-label': c.name, onchange: (e) => {
+        c.hidden = !e.target.checked; li.className = c.hidden ? 'off' : '';
+        save({ hidden: chans.filter((x) => x.hidden).map((x) => x.id) });
+      } });
+      const move = (d) => () => { const j = i + d; [chans[i], chans[j]] = [chans[j], chans[i]]; paintChannels();
+                                  save({ order: chans.map((x) => x.id) }, t('Volgorde opgeslagen.', 'Order saved.')); };
+      const li = el('li', { class: c.hidden ? 'off' : '' }, box, c.logo ? el('img', { src: c.logo, alt: '', loading: 'lazy' }) : el('span'),
+        el('span', { text: c.name }),
+        el('span', {}, el('button', { class: 'mv', type: 'button', text: '▲', disabled: i === 0, 'aria-label': t('omhoog', 'up'), onclick: move(-1) }),
+           ' ', el('button', { class: 'mv', type: 'button', text: '▼', disabled: i === chans.length - 1, 'aria-label': t('omlaag', 'down'), onclick: move(1) })));
+      return li;
+    }));
+  }
+  paintChannels();
+  const reset = el('button', { class: 'btn', type: 'button', text: t('Standaardvolgorde', 'Default order'), onclick: async () => {
+    await save({ order: [], hidden: [] }); loadSettings();
+  } });
+  parts.push(card(t('Zenders', 'Channels'),
+    el('p', { class: 'tip', text: t('Vinkje uit = verborgen in playlist, Xtream en gids. Pijltjes = volgorde. Ververs daarna de bron in je app.', 'Unticked = hidden from playlist, Xtream and guide. Arrows = order. Then refresh the source in your app.') }),
+    list, el('div', { class: 'row' }, el('span', {}), reset)));
+
+  // Advanced
+  const cors = el('textarea', { spellcheck: 'false', placeholder: 'https://iptvnator.example' });
+  cors.value = s.cors_origins.join(String.fromCharCode(10));
+  const log = el('input', { type: 'checkbox', checked: s.log_requests, onchange: (e) => save({ log_requests: e.target.checked }) });
+  const dbg = el('input', { type: 'checkbox', checked: s.debug_routes, onchange: (e) => save({ debug_routes: e.target.checked }) });
+  parts.push(card(t('Geavanceerd', 'Advanced'),
+    el('div', {}, el('span', { text: t('Browser-apps die de server mogen lezen (CORS), één adres per regel', 'Browser apps allowed to read the server (CORS), one address per line') }),
+       el('small', { class: 'tip', text: t(' Nodig voor web-apps zoals IPTVnator op een eigen adres.', ' Needed for web apps such as IPTVnator on their own address.') })),
+    cors,
+    el('div', { class: 'row' }, el('span', {}), el('button', { class: 'btn', type: 'button', text: t('CORS opslaan', 'Save CORS'),
+      onclick: () => save({ cors_origins: cors.value.split(String.fromCharCode(10)).map((x) => x.trim()).filter(Boolean) }) })),
+    row(t('Verzoeklog', 'Request log'), t('Schrijft elke aanvraag in het systeemlog (wachtwoorden gemaskeerd). Handig bij problemen.', 'Writes every request to the system log (passwords masked). Handy when troubleshooting.'), log),
+    row(t('Debug-routes', 'Debug routes'), t('/api/ticket met technische details. Laat uit tenzij je iets uitzoekt.', '/api/ticket with technical details. Leave off unless you are investigating.'), dbg),
+    el('p', { class: 'tip', text: t('Adres en Xtream-inlog stel je in op de startpagina (stap 2 en 3). Netwerk, https en opslag staan in de omgevingsvariabelen (TVTOLK_*), omdat een fout daarin deze pagina onbereikbaar maakt.', 'Address and Xtream login are on the start page (steps 2 and 3). Network, https and storage stay in environment variables (TVTOLK_*), because a mistake there would make this page unreachable.') })));
+  parts.push(el('div', { class: 'row' }, el('span', {}), note));
+  settingsView.replaceChildren(...parts);
+}
+function routeView() {
+  const on = location.hash === '#instellingen';
+  document.body.classList.toggle('settings-mode', on);
+  if (on) { window.scrollTo(0, 0); loadSettings(); }
+}
+window.addEventListener('hashchange', routeView);
+
 // Everything above is a declaration; this is the one entry point, so no `let`
 // is read before it is initialised.
 boot();
+routeView();
 </script>
 </body>
 </html>
@@ -1096,7 +1306,8 @@ def pairing_playlist(base: str, view: dict, stream: bool = False) -> str:
 
 
 def playlist(
-    base: str, channels: dict[str, Channel], android: bool = False
+    base: str, channels: dict[str, Channel], android: bool = False,
+    catchup_days: int = 1,
 ) -> str:
     """An M3U for Kodi's `inputstream.adaptive` — and for Android apps that
     read the same `#KODIPROP` lines.
@@ -1120,9 +1331,10 @@ def playlist(
         # seconds) and plays it from the beginning; the licence stays on this
         # channel's /licence route, which follows the replay while it plays.
         catchup = (
-            f'catchup="default" catchup-days="1" '
+            f'catchup="default" catchup-days="{catchup_days}" '
             f'catchup-source="{base}/catchup/{channel.id}/{{utc}}/{{utcend}}.mpd" '
-        )
+        ) if catchup_days > 0 else ""
+
         lines.append(
             f'#EXTINF:-1 tvg-id="{channel.id}" tvg-name="{channel.name}" '
             f'tvg-logo="{channel.logo}" {catchup}group-title="NLZiet",{channel.name}'

@@ -18,6 +18,7 @@ behaviour without remembering to copy it.
 
 from __future__ import annotations
 
+import base64
 import datetime
 import json
 import re
@@ -167,8 +168,18 @@ def build_router(
     vod=None,
     credentials=None,
     store=None,
+    app_settings=None,
+    sync=None,
+    api=None,
 ) -> Router:
     router = Router()
+    debug_on = debug if callable(debug) else (lambda: debug)
+
+    def _catchup_days() -> int:
+        return app_settings.catchup_days() if app_settings is not None else 1
+
+    def _vod_on() -> bool:
+        return app_settings.vod() if app_settings is not None else True
 
     def _xtream_ok(username, password) -> bool:
         return credentials is None or credentials.check(username, password)
@@ -220,7 +231,7 @@ def build_router(
         return _json(rows)
 
     def ticket(_request, match):
-        if not debug:
+        if not debug_on():
             return _error(404, "debug routes disabled")
         t = playback.ticket(match.group("id"))
         return _json({
@@ -252,7 +263,9 @@ def build_router(
     def catchup(request, channel_id: str, when: float):
         if epg is None or vod is None:
             return _error(404, "catch-up needs the guide and the on-demand catalogue")
-        entry = epg.at(channel_id, when)
+        if _catchup_days() == 0:
+            return _error(404, "catch-up is turned off in the settings")
+        entry = epg.at(channel_id, when, days_back=_catchup_days())
         if entry is None or not entry.content_id:
             return _error(404, "no programme in the guide at that time", channel=channel_id)
         if not entry.replay:
@@ -438,7 +451,8 @@ def build_router(
             )
         else:
             android = wants_android_flavor(request.user_agent)
-        text = playlist(base, catalogue.channels(), android=android)
+        text = playlist(base, catalogue.channels(), android=android,
+                        catchup_days=_catchup_days())
         return Reply(
             200,
             {"content-type": "audio/x-mpegurl; charset=utf-8"},
@@ -550,12 +564,14 @@ def build_router(
                 "tv_archive_duration": 0,
             }])
         try:
-            channels = sorted(catalogue.channels().values(), key=lambda c: c.number)
+            # Already in the order chosen on the settings page.
+            channels = list(catalogue.channels().values())
         except Exception:  # noqa: BLE001 - the catalogue may be unreachable; VOD still answers
             channels = None
         return _json(xtream.handle(
             vod, request.query, base, request.host, request.scheme,
             request.user_agent, channels=channels, epg=epg,
+            catchup_days=_catchup_days(), vod_enabled=_vod_on(),
         ))
 
     def xtream_live(request, match):
@@ -679,6 +695,8 @@ def build_router(
                       "seen": f"{request.scheme}://{request.host}"})
 
     def public_url_set(request, _match):
+        if not _admin_ok(request):
+            return _admin_refused()
         if store is None:
             return _error(404, "no settings store")
         try:
@@ -694,6 +712,96 @@ def build_router(
             store.delete_prefix_except(PUBLIC_URL_KEY, set())
         return public_url_get(request, _match)
 
+    # -- settings page ---------------------------------------------------------
+    # Behind the Xtream login once one is set (HTTP Basic, sent by the page),
+    # so not everyone on the network can unpair or reconfigure the server.
+    # Without a login set the page is open, and says so.
+    def _admin_ok(request) -> bool:
+        if credentials is None or not credentials.view().get("protected"):
+            return True
+        header = request.headers.get("authorization", "")
+        if not header.lower().startswith("basic "):
+            return False
+        try:
+            user, _, pw = base64.b64decode(header[6:]).decode("utf-8").partition(":")
+        except ValueError:
+            return False
+        return credentials.check(user, pw)
+
+    def _admin_refused():
+        return _error(401, "log in with the Xtream username and password")
+
+    def admin_view(request, _match):
+        if not _admin_ok(request):
+            return _admin_refused()
+        if app_settings is None:
+            return _error(404, "no settings store")
+        try:
+            hidden = app_settings.hidden()
+            channels = [
+                {"id": c.id, "name": c.name, "logo": c.logo, "number": c.number,
+                 "hidden": c.id in hidden}
+                for c in catalogue.all_channels().values()
+            ]
+        except Exception:  # noqa: BLE001 - the catalogue may be unreachable
+            channels = []
+        state = session.status()
+        return _json({
+            "settings": app_settings.view(),
+            "channels": channels,
+            "protected": bool(credentials and credentials.view().get("protected")),
+            "account": {
+                "paired": bool(state.get("paired")),
+                "expires_in": state.get("expires_in"),
+                "can_renew": bool(state.get("can_relogin")),
+                "profile": profiles.status().get("profile") if profiles is not None else None,
+            },
+            "status": {
+                "sync": sync.view() if sync is not None else None,
+                "calls_today": api.calls_today() if api is not None else None,
+                "films": len(vod.titles()) if vod is not None else 0,
+                "series": len(vod.series_list()) if vod is not None else 0,
+            },
+        })
+
+    def admin_save(request, _match):
+        if not _admin_ok(request):
+            return _admin_refused()
+        if app_settings is None:
+            return _error(404, "no settings store")
+        try:
+            changes = json.loads(request.body or b"{}")
+            if not isinstance(changes, dict):
+                raise ValueError("body must be a JSON object")
+            view = app_settings.update(changes)
+        except ValueError as err:
+            return _error(400, str(err))
+        if epg is not None and ({"guide_days", "hidden", "order"} & set(changes)):
+            # The guide document lists channels and days; rebuild it from the
+            # stored rows on the next read (only a new day costs NLZiet calls).
+            epg._cache = None
+        return _json(view)
+
+    def admin_unpair(request, _match):
+        if not _admin_ok(request):
+            return _admin_refused()
+        session.forget()
+        if profiles is not None:
+            profiles.invalidate()
+        return _json({"paired": False})
+
+    def admin_sync(request, _match):
+        if not _admin_ok(request):
+            return _admin_refused()
+        if sync is None:
+            return _error(404, "no background sync")
+        started = sync.run_now()
+        return _json({"started": started, **sync.view()}, 202 if started else 429)
+
+    router.add("GET", r"/api/admin", admin_view)
+    router.add("POST", r"/api/admin/settings", admin_save)
+    router.add("POST", r"/api/admin/unpair", admin_unpair)
+    router.add("POST", r"/api/admin/sync", admin_sync)
     router.add("GET", r"/api/settings", public_url_get)
     router.add("POST", r"/api/settings", public_url_set)
     router.add("GET", r"/api/xtream", xtream_settings)
@@ -729,8 +837,12 @@ def make_server(
     port: int,
     router: Router,
     tls: ssl.SSLContext | None = None,
-    log: bool = False,
+    log=False,
+    cors=None,
 ) -> ThreadingHTTPServer:
+    # `log` and `cors` may be callables, read per request, so the settings
+    # page can change them without a restart.
+    log_on = log if callable(log) else (lambda: log)
     class _Server(ThreadingHTTPServer):
         def handle_error(self, request, client_address) -> None:
             # Players drop connections all the time: a seek abandons a segment,
@@ -744,11 +856,12 @@ def make_server(
     # Browser apps (e.g. a web IPTV player) can only read the playlist, guide and
     # manifests cross-origin when we name their origin. Opt-in and exact-match:
     # TVTOLK_CORS_ORIGINS="https://a.example,https://b.example". Empty = no CORS.
-    cors_origins = {
+    env_origins = {
         o.strip().rstrip("/")
         for o in os.environ.get("TVTOLK_CORS_ORIGINS", "").split(",")
         if o.strip()
     }
+    cors_origins = cors if callable(cors) else (lambda: env_origins)
 
     class _Handler(BaseHTTPRequestHandler):
         server_version = f"tvtolk/{__version__}"
@@ -779,7 +892,7 @@ def make_server(
 
         def _cors_origin(self):
             origin = (self.headers.get("Origin") or "").rstrip("/")
-            return origin if origin and origin in cors_origins else None
+            return origin if origin and origin in cors_origins() else None
 
         def _send_cors(self) -> None:
             origin = self._cors_origin()
@@ -812,7 +925,7 @@ def make_server(
                 # the socket; keep-alive would read it as the next request.
                 self.close_connection = True
                 reply = _error(413, str(err))
-            if log:
+            if log_on():
                 # Path without the hdntl token: it is a capability that is
                 # worth keeping out of scrollback and out of any log that gets
                 # pasted into an issue.

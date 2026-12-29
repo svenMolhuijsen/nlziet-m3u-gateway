@@ -71,6 +71,12 @@ class SessionService:
         with self._lock:
             self._cached = None
 
+    def forget(self) -> None:
+        """Unpair: drop the session on disk. The next request needs a pairing."""
+        with self._lock:
+            self._cached = None
+            self._store.clear()
+
     def status(self) -> dict:
         current = self._cached or self._store.load()
         # With only device pairing there is exactly one way to recover by

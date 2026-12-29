@@ -100,7 +100,7 @@ def _b64(text: str) -> str:
     return base64.b64encode(text.encode("utf-8")).decode("ascii")
 
 
-def _listing(index: int, channel_id: str, entry, now: float) -> dict:
+def _listing(index: int, channel_id: str, entry, now: float, archive: bool = True) -> dict:
     start, stop = _ts(entry.start), _ts(entry.end)
     local = lambda t: datetime.datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M:%S")  # noqa: E731
     description = entry.description
@@ -119,7 +119,7 @@ def _listing(index: int, channel_id: str, entry, now: float) -> dict:
         "stop_timestamp": str(int(stop)),
         "now_playing": 1 if start <= now < stop else 0,
         # Catch-up: an aired programme NLZiet allows replay for.
-        "has_archive": 1 if stop <= now and getattr(entry, "replay", False)
+        "has_archive": 1 if archive and stop <= now and getattr(entry, "replay", False)
                        and getattr(entry, "content_id", "") else 0,
     }
 
@@ -198,6 +198,8 @@ def handle(
     user_agent: str,
     channels: list | None = None,
     epg=None,
+    catchup_days: int = CATCHUP_DAYS,
+    vod_enabled: bool = True,
 ):
     """Answer one `player_api.php` call. Returns JSON-ready data.
 
@@ -239,13 +241,16 @@ def handle(
                 "category_id": category,
                 "category_ids": [int(category)],
                 "custom_sid": "",
-                "tv_archive": 1,
+                "tv_archive": 1 if catchup_days > 0 else 0,
                 "direct_source": "",
                 # Days back: today and yesterday, the guide days kept in store.
-                "tv_archive_duration": CATCHUP_DAYS,
+                "tv_archive_duration": catchup_days,
             }
             for i, ch in enumerate(channels, start=1)
         ]
+    if not vod_enabled and action in (
+            "get_vod_categories", "get_series_categories", "get_vod_streams", "get_series"):
+        return []  # films and series turned off on the settings page
     if action == "get_vod_categories":
         return _categories(vod.movie_categories())
     if action == "get_series_categories":
@@ -333,7 +338,7 @@ def handle(
             entries = [e for e in entries if _ts(e.end) > now]
             entries = entries[: _int(arg("limit")) or 4]
         return {"epg_listings": [
-            _listing(i, channel_id, e, now) for i, e in enumerate(entries, start=1)
+            _listing(i, channel_id, e, now, catchup_days > 0) for i, e in enumerate(entries, start=1)
         ]}
     return []
 

@@ -73,7 +73,15 @@ class HttpNlzietApi(NlzietApi):
 
     # -- internals ----------------------------------------------------------
 
+    def calls_today(self) -> int:
+        """How many API calls this process made today (for the settings page)."""
+        day, count = getattr(self, "_calls", ("", 0))
+        return count if day == datetime.date.today().isoformat() else 0
+
     def _get(self, path: str, token: str) -> dict | list:
+        today = datetime.date.today().isoformat()
+        day, count = getattr(self, "_calls", ("", 0))
+        self._calls = (today, count + 1 if day == today else 1)
         req = urllib.request.Request(
             f"{self._base}{path}",
             headers={

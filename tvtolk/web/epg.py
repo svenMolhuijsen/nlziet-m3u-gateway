@@ -137,7 +137,7 @@ class EpgService:
                 out.append(entry)
         return out
 
-    def at(self, channel_id: str, when: float) -> EpgEntry | None:
+    def at(self, channel_id: str, when: float, days_back: int = 1) -> EpgEntry | None:
         """The programme on `channel_id` at epoch `when`, from stored rows only.
 
         For catch-up. Looks in today's and yesterday's rows (yesterday's stay in
@@ -146,7 +146,7 @@ class EpgService:
         """
         day = datetime.datetime.fromtimestamp(when).date()
         with self._lock:
-            for d in (day, day - datetime.timedelta(days=1)):
+            for d in (day - datetime.timedelta(days=n) for n in range(days_back + 1)):
                 row = self._row(channel_id, d.isoformat())
                 for entry in (row[1] if row else []):
                     try:
@@ -172,7 +172,7 @@ class EpgService:
     def _dates(self) -> list[str]:
         today = datetime.date.today()
         return [(today + datetime.timedelta(days=d)).isoformat()
-                for d in range(self._days)]
+                for d in range(self._days() if callable(self._days) else self._days)]
 
     def _build(self, refresh: bool = False) -> str:
         channels = self._catalogue.channels()

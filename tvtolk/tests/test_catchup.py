@@ -23,7 +23,7 @@ LOCKED = EpgEntry("npo1", "Film", "", "", _iso(NOW - 1800), _iso(NOW - 60),
 
 
 class Guide:
-    def at(self, channel_id, when):
+    def at(self, channel_id, when, days_back=1):
         for e in (AIRED, LOCKED):
             start = datetime.datetime.fromisoformat(e.start).timestamp()
             end = datetime.datetime.fromisoformat(e.end).timestamp()
