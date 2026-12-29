@@ -325,6 +325,12 @@ class XtreamTests(unittest.TestCase):
         self.assertEqual(info["server_info"]["server_protocol"], "https")
         self.assertEqual(info["server_info"]["https_port"], "443")
 
+    def test_account_info_aliases(self):
+        # IPTVnator's connection test asks `get_account_info` and nothing else.
+        for action in ("get_account_info", "get_profile"):
+            info = self.call(username="u", password="p", action=action)
+            self.assertEqual(info["user_info"]["status"], "Active")
+
     def test_live_is_left_to_the_playlist(self):
         self.assertEqual(self.call(action="get_live_streams"), [])
 

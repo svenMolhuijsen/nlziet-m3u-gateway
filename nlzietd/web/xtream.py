@@ -147,7 +147,9 @@ def handle(
         return values[0] if values else None
 
     action = arg("action")
-    if not action:
+    # No action is the classic login call; `get_account_info` and
+    # `get_profile` are the names newer clients (IPTVnator) try first.
+    if not action or action in ("get_account_info", "get_profile"):
         return account(arg("username") or "", arg("password") or "", host, scheme)
 
     if action in ("get_live_categories", "get_live_streams"):
