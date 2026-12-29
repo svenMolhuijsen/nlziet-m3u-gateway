@@ -1,5 +1,7 @@
 # TVtolk
 
+[![CI](https://github.com/svenMolhuijsen/tvtolk/actions/workflows/ci.yml/badge.svg)](https://github.com/svenMolhuijsen/tvtolk/actions/workflows/ci.yml)
+
 **A gateway to use your personal NLZiet subscription in your IPTV apps.**
 
 *Tolk* is Dutch for interpreter. TVtolk is a translation layer between what
