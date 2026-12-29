@@ -387,13 +387,14 @@ programmes) is served as an **Xtream Codes API** at `/player_api.php`. That is
 the format IPTV apps use for their "Films" and "Series" screens; an M3U only
 gives them channels.
 
-**Set up an app in two steps:** first live TV, then films and series.
+**Set up an app.** Which form an app takes is fairly random: some apps do not
+accept an M3U, others do not accept Xtream. Always start with A.
 
-1. **Live TV:** add an **M3U** source with `/playlist.m3u` and the guide
-   `/epg.xml`. Its `#KODIPROP` lines are the de facto way to pass a Widevine
-   licence in a playlist, and most DRM-capable apps read them.
-2. **Films and series:** add an **Xtream** source and turn off its live
-   channels in the app, so every channel shows once.
+* **A. Live TV:** add an **M3U** source with `/playlist.m3u` and the guide
+  `/epg.xml`. Its `#KODIPROP` lines carry the Widevine licence.
+* **B. Films and series:** add an **Xtream** source. If live TV already works
+  through A, do not add the same channels again: turn this source's live
+  channels off in the app. If A does not work at all, try B on its own.
 
 | field | value |
 | --- | --- |
