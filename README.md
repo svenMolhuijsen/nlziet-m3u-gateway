@@ -1,5 +1,8 @@
 # nlziet-local-gateway
 
+A translation layer between what NLZiet offers and the formats IPTV players
+understand. NLZiet's own API goes in, and Xtream, M3U and XMLTV come out.
+
 Watch your own NLZiet subscription in **Kodi**, **OTT Navigator**, **Prysm**,
 **OpenTV**, **IPTVnator** or Chrome/Edge: live TV, the guide, films and series,
 via Xtream or M3U + XMLTV. TiviMate, IPTV Smarters and VLC have no Widevine
@@ -45,8 +48,9 @@ else.
   synced into a local database about once an hour (around 110 API calls a day).
   Your players read from that copy, so browsing in five apps does not mean five
   times the load.
-- **It is just another player.** It does the same calls the NLZiet web app
-  does, so you can watch on the screens and apps you already use.
+- **It only translates.** It makes the same calls the NLZiet web app makes and
+  rewrites the answers into the formats IPTV players read. It adds no content
+  and removes no protection.
 
 This is our reading, not legal advice, and NLZiet has not endorsed it. If NLZiet
 asks to change or stop something, this project will follow that.
