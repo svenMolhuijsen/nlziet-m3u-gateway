@@ -277,6 +277,8 @@ PLAYER_PAGE = """<!doctype html>
   .copyrow button { border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
                     font: 600 .8rem inherit; padding: 0 .7rem; cursor: pointer; }
   .copyrow button.done { color: var(--ok); }
+  .copyrow button.icon { display: inline-grid; place-items: center; width: 2.1rem; padding: 0; }
+  .opthead b small { color: var(--faint); font-weight: 600; font-size: .72rem; margin-left: .35rem; }
   .links .more { display: inline-block; margin-top: .8rem; font-size: .85rem; }
   .easy { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .65rem; }
   .easy li { display: flex; gap: .75rem; align-items: flex-start; color: var(--muted); font-size: .92rem; }
@@ -392,17 +394,17 @@ PLAYER_PAGE = """<!doctype html>
       <p class="tip" data-i18n="t44"><strong>Door ons getest en werkt goed:</strong> OpenTV op Android TV (live tv, gids, films en series) en IPTVnator op de computer (films en series).</p>
       <div class="options">
         <div class="option recommended">
-          <div class="opthead"><b data-i18n="t41">A · Live tv (M3U)</b><span class="badge" data-i18n="t34">begin hier</span></div>
+          <div class="opthead"><b data-i18n="t41">A · Live TV <small>M3U</small></b><span class="badge" data-i18n="t34">begin hier</span></div>
           <p data-i18n="t35"><strong>Alle zenders met de gids.</strong> Kies in de app ‘M3U’ of ‘playlist’, plak de playlist en zet de gids-link bij ‘EPG’ of ‘tv-gids’.</p>
-          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u" data-i18n="cp">Kopieer</button></div>
+          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u" class="icon" type="button" title="Kopieer" aria-label="Kopieer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
           <span data-i18n="t36">playlist</span>
-          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg" data-i18n="cp">Kopieer</button></div>
+          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg" class="icon" type="button" title="Kopieer" aria-label="Kopieer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
           <span data-i18n="t37">gids (XMLTV): vandaag tot in de nacht</span>
         </div>
         <div class="option">
-          <div class="opthead"><b data-i18n="t29">B · Films en series (Xtream)</b><span class="badge quiet" data-i18n="t30">daarna</span></div>
+          <div class="opthead"><b data-i18n="t29">B · On demand <small>Xtream</small></b><span class="badge quiet" data-i18n="t30">daarna</span></div>
           <p data-i18n="t31"><strong>De films en series van NLZiet</strong>, met posters en afleveringen. Deze inlog brengt ook de zenders mee. Heb je live tv al via A? Zet die zenders dan uit, of sla ze over als de app dat vraagt.</p>
-          <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream" data-i18n="cp">Kopieer</button></div>
+          <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream" class="icon" type="button" title="Kopieer" aria-label="Kopieer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
           <span id="logincard">gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)</span>
           <span id="porthint"></span>
           <ol class="mini">
@@ -468,7 +470,7 @@ PLAYER_PAGE = """<!doctype html>
 // Dutch when the system language is Dutch, English otherwise; the NL/EN
 // button overrides it and the choice is remembered in this browser.
 const EN = {
-"t0": "All apps", "t43": "Settings", "sv0": "NLZiet", "sv1": "your subscription", "sv2": "TVtolk", "sv3": "this server, at your home", "sv4": "Your TV", "sv5": "or phone, browser", "sv6": "encrypted stream", "sv7": "M3U · Xtream", "sv8": "config", "sv9": "login", "svcap": "TVtolk signs in to NLZiet once and translates the channels, guide and films into M3U and Xtream for your TV. Your app sends its config back. The stream stays encrypted: only your app decrypts it, with Widevine.", "cp": "Copy",
+"t0": "All apps", "t43": "Settings", "sv0": "NLZiet", "sv1": "your subscription", "sv2": "TVtolk", "sv3": "this server, at your home", "sv4": "Your TV", "sv5": "or phone, browser", "sv6": "encrypted stream", "sv7": "M3U · Xtream", "sv8": "config", "sv9": "login", "svcap": "TVtolk signs in to NLZiet once and translates the channels, guide and films into M3U and Xtream for your TV. Your app sends its config back. The stream stays encrypted: only your app decrypts it, with Widevine.",
 "t1": "Link TVtolk to NLZiet",
 "t2": "<b>1</b><span>Scan the QR code with your phone, or open <strong>id.nlziet.nl/device</strong>.</span>",
 "t3": "<b>2</b><span>Sign in with your <strong>NLZiet account</strong>.</span>",
@@ -497,10 +499,10 @@ const EN = {
 "t27": "<b>3</b>Set up your app",
 "t28": "<strong>Pick an IPTV app and add a source.</strong> Which form an app takes is fairly random: one app does not accept an M3U, another does not accept Xtream. So always start with A. If live TV works with it right away, add B for films and series, and take care not to add the same channels a second time. If A does not work, try B.",
 "t44": "<strong>Tested by us and works well:</strong> OpenTV on Android TV (live TV, guide, films and series) and IPTVnator on a computer (films and series).",
-"t29": "B · Films and series (Xtream)",
+"t29": "B · On demand <small>Xtream</small>",
 "t30": "then",
 "t31": "<strong>NLZiet's films and series</strong>, with posters and episodes. This login brings the channels too. Already have live TV through A? Then turn those channels off, or skip them if the app asks.",
-"t41": "A · Live TV (M3U)",
+"t41": "A · Live TV <small>M3U</small>",
 "t32": "Choose ‘Xtream’ or ‘Xtream Codes’.",
 "t33": "Server: the address above.",
 "t34": "start here",
@@ -986,14 +988,17 @@ document.getElementById('addrform').addEventListener('submit', async (event) => 
   paintAddress(body.public_url || origin, true);
 });
 for (const button of document.querySelectorAll('[data-copy]')) {
+  const icon = button.innerHTML;
+  const check = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  button.title = button.ariaLabel = t('Kopieer', 'Copy');
   button.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(LINKS[button.dataset.copy]);
-      button.textContent = t('Gekopieerd', 'Copied'); button.classList.add('done');
-      setTimeout(() => { button.textContent = t('Kopieer', 'Copy'); button.classList.remove('done'); }, 1500);
+      button.innerHTML = check; button.classList.add('done'); button.title = t('Gekopieerd', 'Copied');
     } catch (err) {
-      button.textContent = t('Selecteer zelf', 'Select it yourself');
+      button.title = t('Selecteer het adres zelf', 'Select the address yourself');
     }
+    setTimeout(() => { button.innerHTML = icon; button.classList.remove('done'); button.title = t('Kopieer', 'Copy'); }, 1500);
   });
 }
 
