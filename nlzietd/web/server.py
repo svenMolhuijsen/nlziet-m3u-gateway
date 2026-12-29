@@ -728,6 +728,8 @@ def make_server(
                 # worth keeping out of scrollback and out of any log that gets
                 # pasted into an issue.
                 path = self.path.split("?", 1)[0]
+                # Xtream puts the login in the path: /live/<user>/<pw>/1.ts.
+                path = re.sub(r"^/(live|movie|series)/[^/]+/[^/]+/", r"/\1/***/***/", path)
                 print(
                     f"{method} {path} -> {reply.status} ({len(reply.body)} B)",
                     flush=True,

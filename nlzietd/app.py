@@ -13,6 +13,7 @@ as one object instead of a growing tuple, and so no module has to import
 
 from __future__ import annotations
 
+import os
 import sys
 import threading
 import time
@@ -221,6 +222,9 @@ def sync_forever(app: "App", every: int = SYNC_EVERY) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    # Everything this daemon writes is private state (tokens, the login hash,
+    # the catalogue): owner-only, whatever the shell's umask was.
+    os.umask(0o077)
     settings = Settings.from_env()
     if args and args[0] in {"login", "pair"}:
         return pair(settings)
