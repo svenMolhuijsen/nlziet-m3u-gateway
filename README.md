@@ -55,6 +55,10 @@ else.
 This is our reading, not legal advice, and NLZiet has not endorsed it. If NLZiet
 asks to change or stop something, this project will follow that.
 
+**Use at your own risk.** NLZiet can limit or block any account at its own
+discretion. If that happens to yours, the author is not responsible. The software
+comes as-is, without any warranty.
+
 **Start here:** [QUICKSTART.md](QUICKSTART.md) — four independent ways to run
 it: Docker or Python, each with or without Tailscale. Pick the one that fits
 your machine; the rest of this file is reference.
