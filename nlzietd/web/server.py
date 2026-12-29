@@ -50,6 +50,7 @@ from .player import (
     setup_page,
     wants_android_flavor,
 )
+from . import xtream
 from .qr import png as qr_png
 from .stream import PairingStream, StreamUnavailable
 
@@ -161,6 +162,7 @@ def build_router(
     pairing=None,
     stream: PairingStream | None = None,
     epg=None,
+    vod=None,
 ) -> Router:
     router = Router()
 
@@ -415,6 +417,54 @@ def build_router(
     router.add("GET", r"/seg/(?P<id>[a-z0-9_]+)/(?P<rest>.+)", segment)
     router.add("GET", r"/playlist\.m3u", m3u)
     router.add("POST", r"/licence/(?P<id>[a-z0-9_]+)", licence)
+    # -- on demand (Xtream catalogue + playback) ------------------------------
+
+    def _vod_key(match) -> str:
+        if vod is None:
+            raise KeyError("vod")
+        content_id = vod.content_id(int(match.group("num")))
+        if content_id is None:
+            raise KeyError(match.group("num"))
+        return f"vod:{content_id}"
+
+    def player_api(request, _match):
+        if vod is None:
+            return _error(404, "on-demand catalogue disabled")
+        base = f"{request.scheme}://{request.host}"
+        return _json(xtream.handle(
+            vod, request.query, base, request.host, request.scheme,
+            request.user_agent,
+        ))
+
+    def vod_manifest(request, match):
+        # `/movie/<user>/<pass>/<num>.mpd`, `/series/...` and `/vod/manifest/`
+        # all land here. Anything after `.mpd` (a `|licence` suffix a player
+        # did not strip, percent-encoded or not) is ignored by the pattern.
+        key = _vod_key(match)
+        num = match.group("num")
+        base = f"{request.scheme}://{request.host}"
+        return transport.manifest(
+            key, f"{base}/vod/seg/{num}/", licence_url=xtream.licence_url(base, int(num)),
+        )
+
+    def vod_segment(request, match):
+        key = _vod_key(match)
+        prefix = f"/vod/seg/{match.group('num')}/"
+        rest = request.raw_path[len(prefix):] if request.raw_path.startswith(prefix) else ""
+        return transport.segment(key, rest, request.headers.get("range"))
+
+    def vod_licence(request, match):
+        return transport.licence(
+            _vod_key(match),
+            request.body,
+            request.headers.get("content-type", "application/octet-stream"),
+        )
+
+    router.add("GET", r"/player_api\.php", player_api)
+    router.add("GET", r"/(?:movie|series)/[^/]+/[^/]+/(?P<num>\d+)\.mpd.*", vod_manifest)
+    router.add("GET", r"/vod/manifest/(?P<num>\d+)\.mpd", vod_manifest)
+    router.add("GET", r"/vod/seg/(?P<num>\d+)/(?P<rest>.+)", vod_segment)
+    router.add("POST", r"/vod/licence/(?P<num>\d+)", vod_licence)
     return router
 
 

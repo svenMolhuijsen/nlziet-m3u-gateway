@@ -28,6 +28,7 @@ from .services.playback import PlaybackService
 from .services.profile import ProfileSessions
 from .services.session import SessionService
 from .services.transport import TransportService
+from .services.vod import IdMap, VodService
 from .web.epg import EpgService
 from .web.server import Router, build_router, make_server, server_context
 from .web.stream import PairingStream
@@ -47,6 +48,7 @@ class App:
         stream: PairingStream,
         router: Router,
         epg: EpgService | None = None,
+        vod: VodService | None = None,
     ) -> None:
         self.settings = settings
         self.session = session
@@ -57,6 +59,7 @@ class App:
         self.stream = stream
         self.router = router
         self.epg = epg
+        self.vod = vod
 
 
 def pair(settings: Settings) -> int:
@@ -154,6 +157,10 @@ def build(settings: Settings) -> App:
     # the web layer from knowing about PATH or a config variable.
     stream = PairingStream(ffmpeg=settings.ffmpeg)
     epg = EpgService(api=api, catalogue=catalogue, session=session)
+    # Player-facing film/series numbers must survive restarts (favourites,
+    # resume points), so the id map lives in the state directory.
+    vod = VodService(api=api, session=session,
+                     ids=IdMap(settings.state_dir / "vod_ids.json"))
     router = build_router(
         catalogue,
         playback,
@@ -165,8 +172,18 @@ def build(settings: Settings) -> App:
         pairing=pairing,
         stream=stream,
         epg=epg,
+        vod=vod,
     )
-    return App(settings, session, profiles, playback, transport, pairing, stream, router, epg)
+    return App(settings, session, profiles, playback, transport, pairing, stream, router,
+               epg, vod)
+
+
+def _warm(vod: VodService) -> None:
+    try:
+        count = len(vod.titles()) + len(vod.series_list())
+        print(f"vod catalogue ready: {count} titles and series", flush=True)
+    except Exception as err:  # noqa: BLE001 - a cold cache is not fatal
+        print(f"vod catalogue not built yet: {err}", flush=True)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -211,6 +228,10 @@ def main(argv: list[str] | None = None) -> int:
             "refuse to play.",
             flush=True,
         )
+    if app.vod is not None and state.get("authenticated"):
+        # The catalogue is ~30 API calls; build it now so the first player
+        # that opens "Films" gets an answer instead of a timeout.
+        threading.Thread(target=_warm, args=(app.vod,), daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -39,6 +39,11 @@ from .session import SessionService
 
 TICKET_TTL = 15
 STREAM_TTL = 30 * 60
+# An on-demand session is one title watched start to end. A fresh handshake
+# mid-film would move the CDN path under the player and spend a stream slot,
+# so it lives as long as a long film plus pauses - still well inside the
+# signed URL's own ~11h.
+VOD_TTL = 6 * 60 * 60
 
 
 class PlaybackService:
@@ -99,45 +104,89 @@ class PlaybackService:
         self._tickets[channel_id] = (now, ticket)
         return ticket
 
+    def vod_ticket(
+        self,
+        content_id: str,
+        ttl: int = VOD_TTL,
+        force: bool = False,
+    ) -> Ticket:
+        """A ticket for one on-demand title, cached like a live one.
+
+        Keyed `vod:<content id>` in the same cache, so a title and a channel
+        can never collide and the 401 rule (drop both tokens, retry once) is
+        the same code path for both.
+        """
+        key = f"vod:{content_id}"
+        now = self._clock()
+        entry = self._tickets.get(key)
+        if not force and entry and entry[0] + ttl > now:
+            return entry[1]
+        try:
+            ticket = self._mint_vod(content_id, force_token=False)
+        except ApiError as err:
+            if err.status != 401:
+                raise
+            ticket = self._mint_vod(content_id, force_token=True)
+        self._tickets[key] = (now, ticket)
+        return ticket
+
     # -- internals ----------------------------------------------------------
 
-    def _mint(self, channel: Channel, force_token: bool) -> Ticket:
+    def _tokens(self, force_token: bool) -> tuple[str, str]:
         if force_token:
             # Both layers: the handshake needs the profile token, which is
             # derived from the user token, so either being stale looks the
             # same from here.
             self._session.invalidate()
             self._profiles.invalidate()
-
         access = self._session.token(force=force_token)
+        return access, self._profiles.token(access, force=force_token)
+
+    def _mint(self, channel: Channel, force_token: bool) -> Ticket:
+        access, profile = self._tokens(force_token)
         program = self._api.live_program(access, channel.id)
-        profile = self._profiles.token(access, force=force_token)
         handshake = self._api.handshake(profile, program.content_id, channel.id)
-
-        manifest_url = handshake.get("manifestUrl")
-        if not manifest_url:
-            # No manifest means no stream; this is a protocol change, not a
-            # "play nothing quietly" case.
-            raise ApiError(200, "handshake", "no manifestUrl in response")
-
-        drm = handshake.get("drm") or {}
-        licence_url = drm.get("licenseUrl") or ""
-        headers = dict(drm.get("headers") or {})
-
-        # The licence blob is passed as a query parameter, exactly as the TV
-        # app does it. It is base64 (no '+', so no double-encoding trap) and
-        # it authorises one licence request for this stream session only - it
-        # is not the bearer token and must not be confused with one.
-        blob = headers.get("Nlziet-License")
-        if licence_url and blob:
-            licence_url = f"{licence_url}?license={blob}"
-
-        return Ticket(
-            manifest_url=str(manifest_url),
-            licence_url=licence_url,
-            headers=headers,
-            content_id=program.content_id,
-            channel=channel.id,
-            session_id=str(handshake.get("streamSessionId") or ""),
+        return _ticket_from(
+            handshake, content_id=program.content_id, channel=channel.id,
             title=program.title,
         )
+
+    def _mint_vod(self, content_id: str, force_token: bool) -> Ticket:
+        _access, profile = self._tokens(force_token)
+        handshake = self._api.vod_handshake(profile, content_id)
+        item = handshake.get("item") if isinstance(handshake.get("item"), dict) else {}
+        return _ticket_from(
+            handshake, content_id=content_id, channel="",
+            title=str(item.get("title") or ""),
+        )
+
+
+def _ticket_from(handshake: dict, content_id: str, channel: str, title: str) -> Ticket:
+    """The parts of a handshake a player needs, for live and on demand alike."""
+    manifest_url = handshake.get("manifestUrl")
+    if not manifest_url:
+        # No manifest means no stream; this is a protocol change, not a
+        # "play nothing quietly" case.
+        raise ApiError(200, "handshake", "no manifestUrl in response")
+
+    drm = handshake.get("drm") or {}
+    licence_url = drm.get("licenseUrl") or ""
+    headers = dict(drm.get("headers") or {})
+
+    # The licence blob is passed as a query parameter, exactly as the TV
+    # app does it. It is base64 (no '+', so no double-encoding trap) and
+    # it authorises one licence request for this stream session only - it
+    # is not the bearer token and must not be confused with one.
+    blob = headers.get("Nlziet-License")
+    if licence_url and blob:
+        licence_url = f"{licence_url}?license={blob}"
+
+    return Ticket(
+        manifest_url=str(manifest_url),
+        licence_url=licence_url,
+        headers=headers,
+        content_id=content_id,
+        channel=channel,
+        session_id=str(handshake.get("streamSessionId") or ""),
+        title=title,
+    )
