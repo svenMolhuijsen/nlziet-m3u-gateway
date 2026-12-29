@@ -365,6 +365,28 @@ class PairRoutesTests(unittest.TestCase):
         self.assertEqual(reply.status, 200)
         self.assertTrue(reply.body.startswith(b"#EXTM3U"))
 
+    def test_old_channel_addresses_show_the_card_while_unlinked(self):
+        # A TV that still has the channel list from before unlinking asks for
+        # a real channel; it gets the pairing card, not a bare 503.
+        from tvtolk.tests.test_vod import service
+
+        pairing, stream = self.Pairing(states.PENDING), self.Stream()
+        stream.dash = lambda code, url, page: b'<MPD xmlns="urn:mpeg:dash:schema:mpd:2011"><Period/></MPD>'
+        vod = service()
+        router = build_router(
+            catalogue=self.Catalogue(), playback=object(), session=self.Session(False),
+            profiles=object(), transport=object(), debug=False, pairing=pairing,
+            stream=stream, vod=vod,
+        )
+        num = vod.live_num("npo1")
+        dash = router.dispatch(self._request(f"/live/u/p/{num}.mpd"))
+        self.assertEqual(dash.headers["content-type"], "application/dash+xml")
+        self.assertIn(b"<BaseURL>http://tv.local:8099/pair/stream/ABC123/</BaseURL>", dash.body)
+        hls = router.dispatch(self._request(f"/live/u/p/{num}.m3u8"))
+        self.assertTrue(hls.body.startswith(b"#EXTM3U"))
+        self.assertEqual(router.dispatch(self._request("/manifest/npo1.mpd")).headers["content-type"],
+                         "application/dash+xml")
+
     def test_playlist_stays_a_channel_list_when_a_session_exists(self):
         pairing = self.Pairing(states.PENDING)
         router = self._router(pairing, authenticated=True)

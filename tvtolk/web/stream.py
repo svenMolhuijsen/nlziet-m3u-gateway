@@ -119,10 +119,18 @@ class PairingStream:
         """
         return self.play(code, url, page)[0]
 
-    def play(self, code: str, url: str, page: str) -> tuple[bytes, dict[str, bytes]]:
+    def dash(self, code: str, url: str, page: str) -> bytes:
+        """The same card as DASH (fMP4), for players that asked for an .mpd:
+        a channel whose session is gone still shows the code, in the format
+        the player expects. Segment names are relative; the caller adds a
+        BaseURL pointing at `/pair/stream/<code>/`."""
+        return self.play(code, url, page, kind="dash")[0]
+
+    def play(self, code: str, url: str, page: str, kind: str = "hls") -> tuple[bytes, dict[str, bytes]]:
+        key = code if kind == "hls" else f"{code}:{kind}"
         with self._lock:
             self._resolve()
-            cached = self._cache.get(code)
+            cached = self._cache.get(key)
             if cached is not None:
                 return cached
             if not self._ffmpeg:
@@ -131,13 +139,15 @@ class PairingStream:
                     "the QR image"
                 )
             try:
-                built = self._build(code, url, page)
+                built = self._build(code, url, page, kind)
             except Exception as err:  # noqa: BLE001 - any failure is the same to us
                 self._broken = str(err)
                 raise StreamUnavailable(str(err)) from err
-            self._cache[code] = built
-            while len(self._cache) > self._keep:
-                self._cache.pop(next(iter(self._cache)))
+            self._cache[key] = built
+            # Keep the last `keep` clips of each kind.
+            same = [k for k in self._cache if (":" in k) == (":" in key)]
+            for old in same[:-self._keep]:
+                self._cache.pop(old)
             return built
 
     def segment(self, code: str, name: str) -> bytes | None:
@@ -148,14 +158,15 @@ class PairingStream:
         explain. A miss is a 404, which players retry or skip.
         """
         with self._lock:
-            cached = self._cache.get(code)
-            if cached is None:
-                return None
-            return cached[1].get(name)
+            for key in (code, f"{code}:dash"):
+                cached = self._cache.get(key)
+                if cached is not None and name in cached[1]:
+                    return cached[1][name]
+            return None
 
     # -- internals ----------------------------------------------------------
 
-    def _build(self, code: str, url: str, page: str) -> tuple[bytes, dict[str, bytes]]:
+    def _build(self, code: str, url: str, page: str, kind: str = "hls") -> tuple[bytes, dict[str, bytes]]:
         card = pairing_card(url, code, page, self._width, self._height)
         gop = self._fps * self._segment
         argv = [
@@ -172,16 +183,31 @@ class PairingStream:
             # A keyframe on every segment boundary: without it a player that
             # joins late waits for a keyframe it may never see.
             "-g", str(gop), "-keyint_min", str(gop), "-sc_threshold", "0",
-            "-f", "hls",
-            "-hls_time", str(self._segment),
-            "-hls_playlist_type", "vod",
-            "-hls_segment_filename", "seg%03d.ts",
-            "index.m3u8",
         ]
+        if kind == "dash":
+            argv += [
+                "-f", "dash", "-seg_duration", str(self._segment),
+                "-use_template", "1", "-use_timeline", "0",
+                "-init_seg_name", "init.m4s", "-media_seg_name", "chunk$Number%03d$.m4s",
+                "manifest.mpd",
+            ]
+        else:
+            argv += [
+                "-f", "hls",
+                "-hls_time", str(self._segment),
+                "-hls_playlist_type", "vod",
+                "-hls_segment_filename", "seg%03d.ts",
+                "index.m3u8",
+            ]
         with tempfile.TemporaryDirectory(prefix="tvtolk-pair-") as tmp:
             work = Path(tmp)
             (work / "card.png").write_bytes(card)
             self._runner(argv, work, self._timeout)
+            if kind == "dash":
+                parts = {path.name: path.read_bytes() for path in sorted(work.glob("*.m4s"))}
+                if not parts:
+                    raise RuntimeError("ffmpeg wrote a manifest but no segments")
+                return (work / "manifest.mpd").read_bytes(), parts
             text = (work / "index.m3u8").read_text(encoding="utf-8")
             segments = {
                 path.name: path.read_bytes()

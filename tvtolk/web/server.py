@@ -45,7 +45,7 @@ from ..ports import Catalogue
 from ..services.playback import PlaybackService
 from ..services.profile import ProfileSessions
 from ..services.session import SessionService
-from ..services.transport import TransportService
+from ..services.transport import TransportService, inject_base
 from .player import (
     pairing_playlist,
     player_page,
@@ -261,6 +261,8 @@ def build_router(
         return held[0] if held and held[1] > time.time() else channel_id
 
     def catchup(request, channel_id: str, when: float):
+        if _unlinked():
+            return pair_card(request, dash=True)
         if epg is None or vod is None:
             return _error(404, "catch-up needs the guide and the on-demand catalogue")
         if _catchup_days() == 0:
@@ -285,6 +287,8 @@ def build_router(
         return catchup(request, match.group("id"), float(match.group("utc")) + 30)
 
     def manifest(request, match):
+        if _unlinked():
+            return pair_card(request, dash=True)
         channel_id = match.group("id")
         replays.pop(channel_id, None)
         # Trailing slash matters: it makes every relative segment resolve
@@ -459,6 +463,31 @@ def build_router(
             text.encode("utf-8"),
         )
 
+    def _unlinked() -> bool:
+        return pairing is not None and not session.status().get("paired")
+
+    def pair_card(request, dash: bool):
+        """What every stream route plays while there is no session: the pairing
+        card with the code, as DASH when the player asked for an .mpd and as
+        HLS otherwise. So a TV whose channel list still has the old channels
+        shows how to link again instead of a bare 503."""
+        if not dash:
+            return pair_stream(request, None)
+        if stream is None or not stream.available():
+            return _error(503, "not linked to NLZiet; open the TVtolk page to link")
+        view = pairing.view()
+        if view["state"] != "pending":
+            view = pairing.start()
+        if view["state"] != "pending" or not view["code"]:
+            return _error(503, "no pairing code", detail=view.get("detail") or view["state"])
+        try:
+            body = stream.dash(view["code"], view["url"], view["page"]).decode("utf-8")
+        except StreamUnavailable as err:
+            return _error(503, "pairing stream unavailable", detail=str(err))
+        base = f"{request.scheme}://{request.host}/pair/stream/{view['code']}/"
+        return Reply(200, {"content-type": "application/dash+xml", "cache-control": "no-store"},
+                     inject_base(body, base).encode("utf-8"))
+
     def pair_stream(_request, _match):
         """The pairing entry as a channel: H.264 in HLS, no audio, no DRM.
 
@@ -500,8 +529,9 @@ def build_router(
             return _error(404, "no such segment")
         return Reply(
             200,
-            # MPEG-TS, because that is what an HLS player expects for H.264.
-            {"content-type": "video/mp2t", "cache-control": "no-store"},
+            # MPEG-TS for the HLS clip, fragmented MP4 for the DASH one.
+            {"content-type": "video/iso.segment" if match.group("name").endswith(".m4s") else "video/mp2t",
+             "cache-control": "no-store"},
             data,
         )
 
@@ -518,7 +548,7 @@ def build_router(
     router.add("GET", r"/api/now", now_playing)
     router.add("GET", r"/pair/stream\.m3u8", pair_stream)
     router.add(
-        "GET", r"/pair/stream/(?P<code>[A-Za-z0-9]+)/(?P<name>seg\d+\.ts)",
+        "GET", r"/pair/stream/(?P<code>[A-Za-z0-9]+)/(?P<name>seg\d+\.ts|init\.m4s|chunk\d+\.m4s)",
         pair_segment,
     )
     router.add("GET", r"/api/ticket/(?P<id>[a-z0-9_]+)", ticket)
@@ -582,9 +612,10 @@ def build_router(
             return _error(404, "on-demand catalogue disabled")
         if not _xtream_ok(*_path_login(match)):
             return _refused()
-        if int(match.group("num")) == 0:
-            # The pairing channel from get_live_streams above.
-            return pair_stream(request, match)
+        if int(match.group("num")) == 0 or _unlinked():
+            # The pairing channel from get_live_streams above, or any channel
+            # while unlinked: DASH when the address asks for .mpd.
+            return pair_card(request, dash=".mpd" in request.raw_path.split("?")[0])
         channel_id = vod.live_channel(int(match.group("num")))
         if channel_id is None:
             return _error(404, "unknown channel", num=match.group("num"))
@@ -630,6 +661,8 @@ def build_router(
         # did not strip, percent-encoded or not) is ignored by the pattern.
         if "user" in match.groupdict() and not _xtream_ok(*_path_login(match)):
             return _refused()
+        if _unlinked():
+            return pair_card(request, dash=True)
         key = _vod_key(match)
         num = match.group("num")
         base = f"{request.scheme}://{request.host}"
