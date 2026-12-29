@@ -210,15 +210,14 @@ if __name__ == "__main__":
 class EpgRowCacheTests(unittest.TestCase):
     """Rebuilding the document only re-asks NLZiet for stale days."""
 
-    def test_rebuild_reuses_fresh_days(self):
+    def _service(self, calls, now, store=None):
         from nlzietd.web import epg as epg_mod
-
-        calls: list[tuple[str, str]] = []
 
         class Api:
             def epg(self, access, cid, date):
                 calls.append((cid, date))
-                return []
+                return [EpgEntry(channel=cid, title="T", subtitle="", description="",
+                                 start=f"{date}T20:00:00+01:00", end=f"{date}T21:00:00+01:00")]
 
         class Cat:
             def channels(self):
@@ -228,15 +227,47 @@ class EpgRowCacheTests(unittest.TestCase):
             def token(self, force=False):
                 return "t"
 
-        now = [1_000_000.0]
-        svc = epg_mod.EpgService(api=Api(), catalogue=Cat(), session=Session(),
-                                 days=3, clock=lambda: now[0])
-        svc.xmltv()
-        self.assertEqual(len(calls), 3)
-        now[0] += epg_mod.DOC_TTL + 1          # document stale, rows fresh
-        svc.xmltv()
-        self.assertEqual(len(calls), 3)
-        now[0] += epg_mod.TODAY_TTL            # today stale, later days fresh
-        svc.xmltv()
-        self.assertEqual(len(calls), 4)
+        return epg_mod.EpgService(api=Api(), catalogue=Cat(), session=Session(),
+                                  days=3, clock=lambda: now[0], store=store)
 
+    def test_reads_never_refresh_only_sync_does(self):
+        from nlzietd.web import epg as epg_mod
+
+        calls: list = []
+        now = [1_000_000.0]
+        svc = self._service(calls, now)
+        svc.xmltv()
+        self.assertEqual(len(calls), 3)           # first read: days never fetched
+        now[0] += epg_mod.LATER_TTL * 3            # everything is old now
+        svc.xmltv()
+        self.assertEqual(len(calls), 3)           # a read still costs nothing
+        svc.sync()
+        self.assertEqual(len(calls), 6)           # the sync refreshes stale days
+        svc.sync()
+        self.assertEqual(len(calls), 6)           # and leaves fresh ones alone
+
+    def test_sync_refreshes_today_more_often(self):
+        from nlzietd.web import epg as epg_mod
+
+        calls: list = []
+        now = [1_000_000.0]
+        svc = self._service(calls, now)
+        svc.sync()
+        now[0] += epg_mod.TODAY_TTL + 1
+        svc.sync()
+        self.assertEqual(len(calls), 4)           # only today again
+
+    def test_rows_survive_a_restart(self):
+        import tempfile
+        from pathlib import Path
+
+        from nlzietd.adapters.store import SqliteStore
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = SqliteStore(Path(tmp) / "db.sqlite")
+            calls: list = []
+            now = [1_000_000.0]
+            first = self._service(calls, now, store).xmltv()
+            second = self._service(calls, now, store).xmltv()
+            self.assertEqual(len(calls), 3)
+            self.assertEqual(first, second)

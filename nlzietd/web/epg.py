@@ -25,12 +25,13 @@ in a TV magazine. The user token reaches it only to satisfy the API.
 from __future__ import annotations
 
 import datetime
+from dataclasses import asdict
 import html
 import threading
 import time
 
 from ..domain.models import Channel, EpgEntry
-from ..ports import Catalogue, NlzietApi
+from ..ports import Catalogue, NlzietApi, Store
 from ..services.session import SessionService
 
 # The guide changes on the scale of a schedule edit, not a stream poll. Two
@@ -43,13 +44,15 @@ DOC_TTL = 2 * 3600
 # a few hundred KB of XML, gzip-friendly and well within a TV's appetite).
 DEFAULT_DAYS = 3
 
-# Rows are cached per (channel, day) underneath the document, so a document
-# rebuild only asks NLZiet for days that went stale. Today's schedule can still
-# move (a news special, an overrun); tomorrow's almost never does. With these
-# lifetimes a guide that players keep asking for costs about 380 calls a day
-# instead of ~1,400 (114 per rebuild, every DOC_TTL).
-TODAY_TTL = 4 * 3600
-LATER_TTL = 12 * 3600
+# Rows are kept per (channel, day) in the store, so a restart costs nothing
+# and players never decide when NLZiet is asked. A player's read uses the
+# stored rows however old they are; only a day never fetched (the new third
+# day after midnight) is fetched on read. `sync()`, run by the daemon's
+# background job, refreshes rows past their lifetime: today's schedule can
+# still move (a news special, an overrun), tomorrow's almost never does.
+# That is ~38 * 2 + 76 = ~150 calls a day, whatever the players do.
+TODAY_TTL = 12 * 3600
+LATER_TTL = 24 * 3600
 
 
 def _xmltv_time(iso: str) -> str:
@@ -77,7 +80,9 @@ class EpgService:
         session: SessionService,
         days: int = DEFAULT_DAYS,
         clock=time.time,
+        store: Store | None = None,
     ) -> None:
+        self._store = store
         self._api = api
         self._catalogue = catalogue
         self._session = session
@@ -97,9 +102,22 @@ class EpgService:
             now = self._clock()
             if not force and self._cache and self._cache[0] + DOC_TTL > now:
                 return self._cache[1]
-            doc = self._build()
+            doc = self._build(refresh=force)
             self._cache = (now, doc)
             return doc
+
+    def sync(self) -> None:
+        """Refresh guide rows past their lifetime and rebuild the document."""
+        self.xmltv(force=True)
+
+    def _row(self, cid: str, date: str) -> tuple[float, list[EpgEntry]] | None:
+        cached = self._rows.get((cid, date))
+        if cached is None and self._store is not None:
+            saved = self._store.get(f"epg:{cid}:{date}")
+            if saved is not None:
+                cached = (saved[0], [EpgEntry(**e) for e in saved[1]])
+                self._rows[(cid, date)] = cached
+        return cached
 
     # -- internals ----------------------------------------------------------
 
@@ -108,7 +126,7 @@ class EpgService:
         return [(today + datetime.timedelta(days=d)).isoformat()
                 for d in range(self._days)]
 
-    def _build(self) -> str:
+    def _build(self, refresh: bool = False) -> str:
         channels = self._catalogue.channels()
         access = self._session.token()
         dates = self._dates()
@@ -134,11 +152,14 @@ class EpgService:
         # Days that scrolled out of the window are dropped, so the row cache
         # never grows past channels * days.
         self._rows = {k: v for k, v in self._rows.items() if k[1] in dates}
+        if self._store is not None:
+            self._store.delete_prefix_except(
+                "epg:", {f"epg:{cid}:{d}" for cid in channels for d in dates})
         for cid, ch in channels.items():
             for date in dates:
                 ttl = TODAY_TTL if date == dates[0] else LATER_TTL
-                cached = self._rows.get((cid, date))
-                if cached and cached[0] + ttl > now:
+                cached = self._row(cid, date)
+                if cached and (not refresh or cached[0] + ttl > now):
                     entries = cached[1]
                 else:
                     try:
@@ -150,6 +171,9 @@ class EpgService:
                         entries = cached[1]  # a stale day beats an empty one
                     else:
                         self._rows[(cid, date)] = (now, entries)
+                        if self._store is not None:
+                            self._store.put(f"epg:{cid}:{date}",
+                                            [asdict(e) for e in entries], synced_at=now)
                 for e in entries:
                     key = (cid, e.start)
                     if key in seen:

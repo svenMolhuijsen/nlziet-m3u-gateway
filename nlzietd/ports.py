@@ -140,3 +140,18 @@ class Relay(Protocol):
     def get(self, url: str, headers: dict | None = None) -> Reply: ...
 
     def post(self, url: str, body: bytes, headers: dict | None = None) -> Reply: ...
+
+
+class Store(Protocol):
+    """Where synced NLZiet data is kept between syncs and restarts.
+
+    Values are JSON-shaped snapshots replaced whole; `synced_at` is the only
+    thing a caller asks about them.
+    """
+
+    def get(self, key: str) -> tuple[float, object] | None: ...
+
+    def put(self, key: str, value: object, synced_at: float | None = None) -> None: ...
+
+    def delete_prefix_except(self, prefix: str, keep: set[str]) -> None: ...
+

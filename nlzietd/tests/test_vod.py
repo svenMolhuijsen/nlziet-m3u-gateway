@@ -237,8 +237,47 @@ class RateTests(unittest.TestCase):
         vod = VodService(api=api, session=FakeSession(), ids=IdMap(None), clock=lambda: now[0])
         before = {t.title for t in vod.titles()}
         api.catalogue_page = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("down"))
-        now[0] += 7 * 60 * 60
+        now[0] += 25 * 60 * 60
+        self.assertTrue(vod.sync())  # asked NLZiet, failed, kept the old one
         self.assertEqual({t.title for t in vod.titles()}, before)
+
+    def test_reading_a_stale_catalogue_never_calls_nlziet(self):
+        now = [1000.0]
+        api = FakeApi()
+        vod = VodService(api=api, session=FakeSession(), ids=IdMap(None), clock=lambda: now[0])
+        vod.titles()
+        pages = api.pages
+        now[0] += 30 * 24 * 60 * 60
+        vod.titles()
+        vod.series_list()
+        self.assertEqual(api.pages, pages)
+        self.assertTrue(vod.sync())
+        self.assertGreater(api.pages, pages)
+
+    def test_sync_is_a_no_op_while_fresh(self):
+        vod = service()
+        vod.titles()
+        self.assertFalse(vod.sync())
+
+
+class StoreTests(unittest.TestCase):
+    def test_catalogue_and_series_come_back_from_the_store(self):
+        from nlzietd.adapters.store import SqliteStore
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = SqliteStore(Path(tmp) / "db.sqlite")
+            ids = Path(tmp) / "ids.json"
+            first = VodService(api=FakeApi(), session=FakeSession(), ids=IdMap(ids), store=store)
+            titles = sorted(t.title for t in first.titles())
+            num = first.series_list()[0].num
+            episodes = [e.title for e in first.series_info(num).episodes]
+
+            api = FakeApi()
+            api.series_episodes = lambda *a, **k: self.fail("series refetched")
+            second = VodService(api=api, session=FakeSession(), ids=IdMap(ids), store=store)
+            self.assertEqual(sorted(t.title for t in second.titles()), titles)
+            self.assertEqual([e.title for e in second.series_info(num).episodes], episodes)
+            self.assertEqual(api.pages, 0)  # nothing asked of NLZiet after the restart
 
     def test_series_info_is_cached(self):
         api = FakeApi()

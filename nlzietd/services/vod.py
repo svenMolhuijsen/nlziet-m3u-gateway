@@ -31,10 +31,10 @@ import json
 import re
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from ..ports import VodApi
+from ..ports import Store, VodApi
 from .session import SessionService
 
 # How hard this service leans on NLZiet. A full catalogue is ~30 shelf calls,
@@ -45,9 +45,14 @@ from .session import SessionService
 # keeps being served meanwhile. Opening a series costs two calls; the answer
 # is kept SERIES_TTL so a player that asks again (they do, per screen) does
 # not cost NLZiet anything.
-CATALOGUE_TTL = 6 * 60 * 60
+#
+# Since the store: players only ever read the last synced copy, even an old
+# one. Only `sync()` - run by the daemon's background job - asks NLZiet for a
+# new catalogue, so the call rate no longer depends on how many players browse.
+CATALOGUE_TTL = 24 * 60 * 60
 RETRY_AFTER = 10 * 60
-SERIES_TTL = 60 * 60
+SERIES_TTL = 24 * 60 * 60
+CATALOGUE_KEY = "vod:catalogue"
 
 # (category, genre, label). The genre keys are NLZiet's; the labels are what
 # a player shows. NLZiet answers 400 for a shelf without a genre, so this list
@@ -146,6 +151,45 @@ class _Catalogue:
     movie_categories: list[tuple[int, str]] = field(default_factory=list)
     series_categories: list[tuple[int, str]] = field(default_factory=list)
 
+    def dump(self) -> dict:
+        return {
+            "titles": [asdict(t) for t in self.titles.values()],
+            "series": [asdict(s) for s in self.series.values()],
+            "movie_categories": [list(c) for c in self.movie_categories],
+            "series_categories": [list(c) for c in self.series_categories],
+        }
+
+    @classmethod
+    def load(cls, built_at: float, data: dict) -> "_Catalogue":
+        titles = [VodTitle(**{**t, "categories": tuple(t["categories"])})
+                  for t in data.get("titles", [])]
+        series = [VodSeries(**{**s, "categories": tuple(s["categories"])})
+                  for s in data.get("series", [])]
+        return cls(
+            built_at=built_at,
+            titles={t.num: t for t in titles},
+            series={s.num: s for s in series},
+            movie_categories=[(int(i), str(n)) for i, n in data.get("movie_categories", [])],
+            series_categories=[(int(i), str(n)) for i, n in data.get("series_categories", [])],
+        )
+
+
+def _dump_info(info: SeriesInfo) -> dict:
+    return {
+        "series": asdict(info.series),
+        "seasons": [list(s) for s in info.seasons],
+        "episodes": [asdict(e) for e in info.episodes],
+    }
+
+
+def _load_info(data: dict) -> SeriesInfo:
+    s = data["series"]
+    return SeriesInfo(
+        series=VodSeries(**{**s, "categories": tuple(s["categories"])}),
+        seasons=tuple((int(n), str(name), int(c)) for n, name, c in data["seasons"]),
+        episodes=tuple(VodEpisode(**e) for e in data["episodes"]),
+    )
+
 
 class IdMap:
     """NLZiet id <-> stable small integer, persisted so it survives restarts."""
@@ -207,12 +251,14 @@ class VodService:
         api: VodApi,
         session: SessionService,
         ids: IdMap,
+        store: Store | None = None,
         clock=time.time,
         ttl: int = CATALOGUE_TTL,
     ) -> None:
         self._api = api
         self._session = session
         self._ids = ids
+        self._store = store
         self._clock = clock
         self._ttl = ttl
         self._lock = threading.Lock()
@@ -223,25 +269,56 @@ class VodService:
     # -- catalogue ----------------------------------------------------------
 
     def _catalogue(self) -> _Catalogue:
+        """What players read: the last synced catalogue, however old.
+
+        Only when nothing was ever synced (first start, empty store) does a
+        read build one, because an empty film screen is no answer either.
+        Freshness is `sync()`'s job, not the reader's.
+        """
+        with self._lock:
+            if self._cat.built_at:
+                return self._cat
+            if self._store is not None:
+                saved = self._store.get(CATALOGUE_KEY)
+                if saved is not None:
+                    self._cat = _Catalogue.load(saved[0], saved[1])
+                    return self._cat
+        self.sync()  # nothing synced yet, so it is due; racing readers wait on the lock
+        with self._lock:
+            if not self._cat.built_at:
+                raise RuntimeError("vod catalogue unavailable, retrying later")
+            return self._cat
+
+    def sync(self, force: bool = False) -> bool:
+        """Fetch a new catalogue from NLZiet if the synced one is due.
+
+        Returns whether NLZiet was asked. A failure keeps the old catalogue
+        and waits `RETRY_AFTER` before the next attempt, whoever triggers it.
+        """
         with self._lock:
             now = self._clock()
-            if self._cat.built_at and self._cat.built_at + self._ttl > now:
-                return self._cat
+            if not self._cat.built_at and self._store is not None:
+                saved = self._store.get(CATALOGUE_KEY)
+                if saved is not None:
+                    self._cat = _Catalogue.load(saved[0], saved[1])
+            due = force or not self._cat.built_at or self._cat.built_at + self._ttl <= now
+            if not due:
+                return False
             if self._failed_at and self._failed_at + RETRY_AFTER > now:
-                if self._cat.built_at:
-                    return self._cat  # stale beats a storm
-                raise RuntimeError("vod catalogue unavailable, retrying later")
+                return False
             try:
                 built = self._build()
             except Exception:
                 self._failed_at = now
                 if self._cat.built_at:
-                    return self._cat
+                    return True
                 raise
             self._failed_at = 0.0
             self._cat = built
             self._ids.flush()
-            return self._cat
+            if self._store is not None:
+                self._store.put(CATALOGUE_KEY, built.dump(), synced_at=built.built_at)
+            return True
 
     def _build(self) -> _Catalogue:
         access = self._session.token()
@@ -336,11 +413,27 @@ class VodService:
         series = self._catalogue().series.get(num)
         if series is None:
             return None
+        now = self._clock()
         cached = self._series_cache.get(num)
-        if cached and cached[0] + SERIES_TTL > self._clock():
+        if cached is None and self._store is not None:
+            saved = self._store.get(f"vod:series:{num}")
+            if saved is not None:
+                cached = (saved[0], _load_info(saved[1]))
+                self._series_cache[num] = cached
+        if cached and cached[0] + SERIES_TTL > now:
             return cached[1]
-        info = self._fetch_series(series)
-        self._series_cache[num] = (self._clock(), info)
+        # A series is synced when someone opens it and its copy is a day old:
+        # walking all ~3,600 up front would be thousands of calls for screens
+        # nobody opens. A failed refresh falls back to the old copy.
+        try:
+            info = self._fetch_series(series)
+        except Exception:
+            if cached:
+                return cached[1]
+            raise
+        self._series_cache[num] = (now, info)
+        if self._store is not None:
+            self._store.put(f"vod:series:{num}", _dump_info(info), synced_at=now)
         return info
 
     def _fetch_series(self, series: VodSeries) -> SeriesInfo:
