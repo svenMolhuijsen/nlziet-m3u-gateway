@@ -86,7 +86,7 @@ apps ignore them and therefore never even get that far.
 
 Best hardware for Kodi: Android TV / Nvidia Shield / Fire TV (usually Widevine
 **L1**, best quality), then Windows or Linux (L3; NLZiet may cap quality).
-Setup steps are in [README.md](README.md#kodi-the-non-browser-player-that-works).
+Setup steps are in [README.md](README.md#add-tvtolk-to-your-app).
 VLC is still handy: it plays the pairing channel, so you can check the QR card
 without a CDM.
 
@@ -142,7 +142,7 @@ address as the M3U, without `/playlist.m3u`), username and password anything
 (e.g. `nlziet` / `nlziet`). You get NLZiet's films, series and programmes with
 posters, seasons and episodes. **OpenTV** plays them on Android TV; in a
 browser, IPTVnator does. Details in
-[README.md](README.md#films-and-series-the-xtream-login).
+[README.md](README.md#add-tvtolk-to-your-app).
 
 The apps that cannot do Widevine are still useful: they all play the pairing
 channel, so you can scan the QR and log in from the sofa with whatever is
