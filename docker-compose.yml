@@ -11,8 +11,8 @@
 services:
   nlzietd:
     build: .
-    image: nlziet-m3u-gateway:local
-    container_name: nlziet-m3u-gateway
+    image: nlziet-local-gateway:local
+    container_name: nlziet-local-gateway
     ports:
       - "${NLZIETD_HTTP_PORT:-8099}:8099"
       - "${NLZIETD_HTTPS_PORT:-8443}:8443"

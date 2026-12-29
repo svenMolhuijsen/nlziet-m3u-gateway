@@ -1,6 +1,6 @@
 # Quick start
 
-Five ways to run `nlziet-m3u-gateway`. They are independent — pick the one that
+Five ways to run `nlziet-local-gateway`. They are independent — pick the one that
 fits the machine you have. Device pairing is the only way in: scan a QR code
 once, and no NLZiet password is ever stored. Nothing decrypts anything, and no
 option puts the daemon on the public internet.

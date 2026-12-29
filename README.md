@@ -1,4 +1,9 @@
-# nlziet-m3u-gateway
+# nlziet-local-gateway
+
+Watch your own NLZiet subscription in **Kodi**, **OTT Navigator**, **Prysm**,
+**OpenTV**, **IPTVnator** or Chrome/Edge: live TV, the guide, films and series,
+via Xtream or M3U + XMLTV. TiviMate, IPTV Smarters and VLC have no Widevine
+support, so they can list channels but not play them (see the app table below).
 
 `nlzietd` is a small NLZiet gateway for the machines on your own network. It
 logs in with your own account, finds what is on a channel right now, and serves

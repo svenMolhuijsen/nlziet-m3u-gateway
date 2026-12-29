@@ -1,4 +1,4 @@
-# nlziet-m3u-gateway
+# nlziet-local-gateway
 #
 # The daemon has no third-party Python packages: it is standard library only.
 # ffmpeg is the one exception to "nothing to install", and it is optional at

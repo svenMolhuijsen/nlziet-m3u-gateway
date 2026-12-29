@@ -62,7 +62,7 @@ services:
 
   nlzietd:
     build: .
-    image: nlziet-m3u-gateway:local
+    image: nlziet-local-gateway:local
     # One network namespace for both containers. No ports: nothing listens on
     # the LAN. NLZIETD_HOST binds the plain http listener to loopback, where
     # tailscaled (and Tailscale Serve) can reach it.
