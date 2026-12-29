@@ -154,6 +154,14 @@ PLAYER_PAGE = """<!doctype html>
   .badge.quiet { background: var(--panel); color: var(--faint); border: 1px solid var(--line); }
   .mini { margin: .1rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: .84rem; display: grid; gap: .2rem; }
   .option .copyrow code { background: var(--panel); }
+  .warnbox { border: 1px solid #6b5420; background: linear-gradient(180deg, rgba(255,181,71,.12), rgba(255,181,71,.03));
+             border-radius: var(--radius); padding: .9rem 1.1rem; }
+  .warnbox[hidden] { display: none; }
+  .warnbox b { color: var(--accent-2); }
+  .warnbox p { margin: .35rem 0 0; color: var(--muted); font-size: .9rem; }
+  .warnbox strong { color: var(--text); }
+  .warnbox code { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: .05rem .35rem;
+                  font: .82rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); }
   /* -- pairing card ------------------------------------------------------- */
   /* Read from a sofa: big code, big QR, three short steps. */
   #pairing { grid-column: 1 / -1; display: grid; place-items: center; padding: 2rem 0 3rem; }
@@ -271,6 +279,10 @@ PLAYER_PAGE = """<!doctype html>
   </section>
 
   <div class="guide">
+    <div class="warnbox" id="httpwarn" hidden>
+      <b>Deze pagina is niet beveiligd (http)</b>
+      <p>Je opent nlzietd via <code id="httpseen"></code>. Kijken in de browser werkt daardoor niet: browsers spelen Widevine alleen af via <strong>https</strong>. Tv-apps zoals OpenTV en Kodi werken wel gewoon. Wil je ook in de browser kijken? Open deze pagina via een https-adres, bijvoorbeeld je Tailscale-adres (zie stap 2).</p>
+    </div>
     <section class="hello">
       <h2>Gelukt, NLZiet is gekoppeld</h2>
       <p>Rechts speelt een voorbeeld zonder geluid. Hieronder zet je in drie stappen je eigen tv-app of speler op.</p>
@@ -278,14 +290,12 @@ PLAYER_PAGE = """<!doctype html>
 
     <section class="step">
       <h3><b>1</b>Kan je apparaat het afspelen?</h3>
-      <p>NLZiet beveiligt zijn zenders met <strong>Widevine</strong>, een kopieerbeveiliging van Google. Je app én je apparaat moeten dat ondersteunen, anders blijft het beeld zwart.</p>
+      <p>NLZiet gebruikt <strong>Widevine</strong>-beveiliging; je apparaat moet dat ondersteunen.</p>
       <ul class="checks">
-        <li class="yes"><strong>Android TV, Google TV, Chromecast met Google TV, Nvidia Shield:</strong> bijna altijd, en in de beste kwaliteit.</li>
-        <li class="yes"><strong>Computer met Chrome, Edge of Firefox:</strong> ja, via een https-adres (zie stap 2).</li>
-        <li class="no"><strong>iPhone, iPad, Apple TV en Safari:</strong> nee, Apple gebruikt een eigen systeem.</li>
-        <li class="maybe"><strong>Goedkope Android-kastjes zonder Play Store:</strong> vaak niet.</li>
+        <li class="yes"><strong>Android TV / Google TV</strong> en <strong>Chrome, Edge of Firefox</strong> (via https)</li>
+        <li class="no"><strong>iPhone, iPad, Apple TV en Safari</strong></li>
       </ul>
-      <p class="tip">Twijfel je? Installeer op je Android-apparaat de gratis app <a href="https://play.google.com/store/apps/details?id=com.androidfung.drminfo" target="_blank" rel="noreferrer">DRM Info</a>. Staat daar <em>Widevine</em> met <em>L1</em>, dan krijg je het beste beeld; <em>L3</em> werkt ook, in lagere kwaliteit.</p>
+      <p class="tip">Twijfel je over een Android-apparaat? Check het met de app <a href="https://play.google.com/store/apps/details?id=com.androidfung.drminfo" target="_blank" rel="noreferrer">DRM Info</a>.</p>
     </section>
 
     <section class="step">
@@ -319,6 +329,7 @@ PLAYER_PAGE = """<!doctype html>
           <p>Eén inlog voor alles: <strong>live tv, films, series en de gids</strong>, met posters en afleveringen.</p>
           <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream">Kopieer</button></div>
           <span id="logincard">gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)</span>
+          <span id="porthint"></span>
           <ol class="mini">
             <li>Kies ‘Xtream’ of ‘Xtream Codes’.</li>
             <li>Server: het adres hierboven.</li>
@@ -595,7 +606,11 @@ async function boot() {
     return;
   }
   if (!emeAvailable) {
-    explainInsecureContext();
+    // No Widevine on this page (plain http): the guide and the channel list
+    // still work, only playback does not - the banner above explains why.
+    say(location.protocol === 'https:' ? 'Deze browser heeft geen Widevine.' : 'Afspelen kan hier niet via http; zie de melding links.', true);
+    try { if ((await sessionState()).paired) setSession('live', 'gekoppeld'); } catch (err) { /* daemon gone */ }
+    start(false);
     return;
   }
   shaka.polyfill.installAll();
@@ -616,25 +631,6 @@ async function boot() {
   start();
 }
 
-// Someone reached us over plain http from another machine. Nothing is broken:
-// the daemon answers, the manifest would be fine - the browser simply hides
-// EME outside a secure context. Ask the daemon which port it serves https on
-// and name it, so the fix is one click away instead of a manpage.
-async function explainInsecureContext() {
-  let httpsPort = '';
-  try {
-    const status = await (await fetch(origin + '/api/status')).json();
-    if (status.https_port) httpsPort = ':' + status.https_port;
-  } catch (err) {
-    // /api/status is unauthenticated and local; if it fails the daemon is
-    // gone and this message is the least of anyone's problems.
-  }
-  say('Deze pagina is niet beveiligd (http) en Widevine bestaat alleen in een '
-    + 'beveiligde context. Open https://<deze-machine>' + httpsPort + '/ '
-    + '(de naam die in het certificaat staat, bijvoorbeeld de Tailscale-naam) '
-    + 'of, op deze machine zelf, http://localhost:' + (location.port || '8099') + '/.', true);
-}
-
 // -- guide ("now" and "next") ------------------------------------------------
 // From /api/now, which reads the daemon's stored guide: refreshing it every
 // minute costs NLZiet nothing.
@@ -649,13 +645,15 @@ async function refreshGuide() {
   try { guide = await (await fetch(origin + '/api/now')).json(); } catch (err) { /* keep the last one */ }
 }
 
-async function start() {
-  const player = new shaka.Player();
-  await player.attach(video);
-  player.addEventListener('error', async (event) => {
-    // detail.code is the only thing that says *why* (manifest, DRM, network).
-    say(await explainFailure(event.detail), true);
-  });
+async function start(canPlay = true) {
+  const player = canPlay ? new shaka.Player() : null;
+  if (player) {
+    await player.attach(video);
+    player.addEventListener('error', async (event) => {
+      // detail.code is the only thing that says *why* (manifest, DRM, network).
+      say(await explainFailure(event.detail), true);
+    });
+  }
 
   let channels = [];
   try {
@@ -742,6 +740,7 @@ async function start() {
     current = channelId;
     for (const li of list.children) li.setAttribute('aria-selected', String(li.dataset.id === channelId));
     paintNow();
+    if (!player) return;  // http: show what is on, but do not try to play
     // The licence endpoint is per channel because the licence token is bound
     // to one stream session; switching channels means a new one.
     player.configure({
@@ -769,8 +768,27 @@ let LINKS = {};
 function paintLinks(base) {
   LINKS = { xtream: base, m3u: base + '/playlist.m3u', epg: base + '/epg.xml' };
   for (const el of document.querySelectorAll('[data-link]')) el.textContent = LINKS[el.dataset.link];
+  // Many Xtream apps ask for the port in a separate field; an https address
+  // without one is 443, which nobody can guess.
+  try {
+    const url = new URL(base);
+    const port = url.port || (url.protocol === 'https:' ? '443' : '80');
+    document.getElementById('porthint').textContent =
+      'Vraagt je app apart om een poort? Vul dan ' + port + ' in, en bij server alleen '
+      + url.protocol + '//' + url.hostname + '.';
+  } catch (err) { /* not a URL yet */ }
 }
 paintLinks(origin);
+
+// -- http warning ------------------------------------------------------------
+// The browser hides Widevine on plain http, except on localhost. Say so up
+// front instead of letting the demo player fail with a DRM code.
+(() => {
+  const local = location.hostname === 'localhost' || location.hostname.startsWith('127.');
+  if (location.protocol === 'https:' || local) return;
+  document.getElementById('httpseen').textContent = origin;
+  document.getElementById('httpwarn').hidden = false;
+})();
 
 // -- the server's address (step 2) ---------------------------------------------
 // Defaults to what this browser used. That is wrong for the apps when it was
