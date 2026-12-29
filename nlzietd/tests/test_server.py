@@ -181,7 +181,7 @@ class TlsSettingsTests(unittest.TestCase):
 
 
 class SetupRouteTests(unittest.TestCase):
-    """/setup is a standalone page listing the links and supported apps."""
+    """/setup used to be its own page; it now points at the front page."""
 
     class Stub:
         def channels(self):
@@ -212,14 +212,16 @@ class SetupRouteTests(unittest.TestCase):
                 body=b"",
             )
         )
-        self.assertEqual(reply.status, 200)
-        self.assertIn(b"text/html", reply.headers["content-type"].encode())
-        body = reply.body.decode("utf-8")
-        # The link and a couple of app rows must be present.
-        self.assertIn("/playlist.m3u", body)
-        self.assertIn("Kodi", body)
-        self.assertIn("OTT Navigator", body)
-        self.assertIn("TiviMate", body)
+        # Folded into the front page; old links and bookmarks still land.
+        self.assertEqual(reply.status, 302)
+        self.assertEqual(reply.headers["location"], "/#apps")
+
+    def test_front_page_carries_the_app_table(self):
+        from nlzietd.web.player import player_page
+
+        page = player_page()
+        for app in ("Kodi", "OTT Navigator", "TiviMate", "OpenTV", "IPTVnator"):
+            self.assertIn(app, page)
 
 
 if __name__ == "__main__":

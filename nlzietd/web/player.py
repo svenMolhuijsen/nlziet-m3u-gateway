@@ -243,6 +243,11 @@ PLAYER_PAGE = """<!doctype html>
   #loginmsg { font-size: .82rem; color: var(--faint); }
   #loginmsg.ok { color: var(--ok); } #loginmsg.err { color: var(--err); }
   .advanced { margin-top: 1rem; }
+  table.apps { width: 100%; border-collapse: collapse; font-size: .84rem; margin-top: .3rem; }
+  table.apps th { text-align: left; color: var(--faint); font-weight: 600; padding: .4rem .5rem; border-bottom: 1px solid var(--line); }
+  table.apps td { padding: .45rem .5rem; border-bottom: 1px solid var(--line); color: var(--muted); vertical-align: top; }
+  table.apps td:first-child { color: var(--text); font-weight: 600; }
+  table.apps td.yes { color: var(--ok); } table.apps td.no { color: var(--err); }
   .advanced summary { cursor: pointer; color: var(--muted); font-size: .88rem; margin-bottom: .75rem; }
   .advanced[open] summary { color: var(--text); }
   body.pairing main > .guide, body.pairing main > aside { display: none; }
@@ -253,7 +258,7 @@ PLAYER_PAGE = """<!doctype html>
   <div class="brand"><span class="mark">N</span>NLZiet <small>via nlzietd</small></div>
   <div class="spacer"></div>
   <span class="pill" id="sessionpill"><span class="dot" id="sessiondot"></span><span id="sessiontext">verbinden…</span></span>
-  <nav><button class="lang" id="langtoggle" type="button">EN</button><a href="/setup" data-i18n="t0">Alle apps</a></nav>
+  <nav><button class="lang" id="langtoggle" type="button">EN</button><a href="#apps" data-i18n="t0" id="appslink">Alle apps</a></nav>
 </header>
 <main>
   <section id="pairing" hidden>
@@ -361,7 +366,21 @@ PLAYER_PAGE = """<!doctype html>
           <p class="tip" data-i18n="t40">Na het wijzigen moet je het nieuwe wachtwoord ook in je apps invullen. Zonder ingestelde inlog werkt elke naam en elk wachtwoord.</p>
         </form>
       </details>
-      <a class="more" href="/setup" data-i18n="t41">Welke apps werken, en waarom →</a>
+      <details class="advanced" id="apps">
+        <summary data-i18n="appsh">Welke apps werken?</summary>
+        <div data-i18n="appst"><table class="apps">
+            <thead><tr><th>App</th><th>Live tv</th><th>Films &amp; series</th><th>Let op</th></tr></thead>
+            <tbody>
+              <tr><td>IPTVnator (computer)</td><td class="yes">ja, Xtream</td><td class="yes">ja, Xtream</td><td>speler op ‘HTML5 Player’</td></tr>
+              <tr><td>OpenTV (Android TV)</td><td class="yes">ja, playlist</td><td class="yes">ja, Xtream</td><td>live via Xtream werkt niet</td></tr>
+              <tr><td>Kodi + inputstream.adaptive</td><td class="yes">ja, playlist</td><td class="no">nee</td><td>best op Android TV / Shield</td></tr>
+              <tr><td>OTT Navigator, Prysm</td><td class="yes">ja, playlist</td><td class="no">nee</td><td>hardwaredecoders aan</td></tr>
+              <tr><td>Deze pagina (Chrome, Edge, Firefox)</td><td class="yes">ja</td><td class="no">nee</td><td>alleen via https</td></tr>
+              <tr><td>TiviMate, IPTV Smarters, VLC</td><td class="no">nee</td><td class="no">nee</td><td>geen Widevine</td></tr>
+              <tr><td>iPhone, iPad, Apple TV</td><td class="no">nog niet</td><td class="no">nog niet</td><td>Apple gebruikt FairPlay</td></tr>
+            </tbody>
+          </table></div>
+      </details>
     </section>
   </div>
 
@@ -429,7 +448,7 @@ const EN = {
 "t38": "Set or change the login",
 "t39": "Turn login off",
 "t40": "After a change, enter the new password in your apps too. Without a login set, any name and password work.",
-"t41": "Which apps work, and why →",
+"appsh": "Which apps work?", "appst": "<table class=\\"apps\\"> <thead><tr><th>App</th><th>Live TV</th><th>Films &amp; series</th><th>Note</th></tr></thead> <tbody> <tr><td>IPTVnator (computer)</td><td class=\\"yes\\">yes, Xtream</td><td class=\\"yes\\">yes, Xtream</td><td>player set to ‘HTML5 Player’</td></tr> <tr><td>OpenTV (Android TV)</td><td class=\\"yes\\">yes, playlist</td><td class=\\"yes\\">yes, Xtream</td><td>live via Xtream does not work</td></tr> <tr><td>Kodi + inputstream.adaptive</td><td class=\\"yes\\">yes, playlist</td><td class=\\"no\\">no</td><td>best on Android TV / Shield</td></tr> <tr><td>OTT Navigator, Prysm</td><td class=\\"yes\\">yes, playlist</td><td class=\\"no\\">no</td><td>turn hardware decoders on</td></tr> <tr><td>This page (Chrome, Edge, Firefox)</td><td class=\\"yes\\">yes</td><td class=\\"no\\">no</td><td>over https only</td></tr> <tr><td>TiviMate, IPTV Smarters, VLC</td><td class=\\"no\\">no</td><td class=\\"no\\">no</td><td>no Widevine</td></tr> <tr><td>iPhone, iPad, Apple TV</td><td class=\\"no\\">not yet</td><td class=\\"no\\">not yet</td><td>Apple uses FairPlay</td></tr> </tbody> </table>",
 "t42": "loading channels…",
 "lGebruikersnaam": "Username ",
 "lNieuw": "New password ",
@@ -851,6 +870,9 @@ function paintLinks(base) {
 }
 paintLinks(origin);
 
+document.getElementById('appslink').addEventListener('click', () => { document.getElementById('apps').open = true; });
+if (location.hash === '#apps') document.getElementById('apps').open = true;
+
 // -- http warning ------------------------------------------------------------
 // The browser hides Widevine on plain http, except on localhost. Say so up
 // front instead of letting the demo player fail with a DRM code.
@@ -977,123 +999,6 @@ def player_page() -> str:
     return PLAYER_PAGE
 
 
-# A standalone "how to connect" page. Links are built client-side from
-# location.origin, so it is correct on localhost, a LAN IP or a tailnet name
-# without the server templating anything. It states plainly which apps can play
-# the Widevine channels and which cannot, because that is the question every
-# newcomer actually has.
-SETUP_PAGE = """<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nlzietd - connect your player</title>
-<style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #0b0d10; color: #e8eaed; }
-  main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
-  h1 { font-size: 1.2rem; margin: 0 0 .25rem; }
-  h2 { font-size: 1rem; margin: 1.75rem 0 .5rem; color: #c7cdd6; }
-  p { color: #9aa4b2; margin: .4rem 0; }
-  a { color: #8ab4f8; }
-  .row { display: flex; gap: .5rem; align-items: center; margin: .5rem 0; flex-wrap: wrap; }
-  code, .url { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #161a20; border: 1px solid #2a3038; border-radius: .4rem; padding: .4rem .55rem; color: #e8eaed; word-break: break-all; }
-  .url { flex: 1 1 22rem; }
-  button { background: #1f2630; color: #e8eaed; border: 1px solid #2f3946; border-radius: .4rem; padding: .45rem .8rem; font: inherit; cursor: pointer; }
-  button:hover { background: #283040; }
-  table { border-collapse: collapse; width: 100%; margin-top: .5rem; font-size: .92rem; }
-  th, td { text-align: left; padding: .45rem .55rem; border-bottom: 1px solid #222832; vertical-align: top; }
-  th { color: #c7cdd6; font-weight: 600; }
-  .yes { color: #8ce99a; }
-  .no { color: #ff8f8f; }
-  .note { font-size: .82rem; color: #6f7885; }
-  .pill { display: inline-block; font-size: .72rem; padding: .1rem .4rem; border-radius: .3rem; border: 1px solid #2f3946; color: #9aa4b2; margin-left: .4rem; }
-</style>
-</head>
-<body>
-<main>
-  <h1>Connect your player</h1>
-  <p>One link works in every app below. The gateway serves the right form for
-     your player automatically - you do not need to add anything to the URL.
-     <a href="/">Open the browser player instead.</a></p>
-
-  <h2>The M3U link</h2>
-  <div class="row">
-    <span class="url" id="m3u"></span>
-    <button data-copy="m3u">Copy</button>
-  </div>
-  <p class="note">Android apps that want it spelled out can add
-     <code>?android=1</code>; normally you do not have to.</p>
-
-  <h2>Browser</h2>
-  <div class="row">
-    <span class="url" id="home"></span>
-    <button data-copy="home">Copy</button>
-  </div>
-  <p class="note">Open this on the machine itself or over a trusted https name
-     (a Tailscale <code>*.ts.net</code> name). Widevine in a browser needs
-     https or localhost.</p>
-
-  <h2>Films and series (Xtream)</h2>
-  <p>NLZiet's on-demand films, series and programmes come as an Xtream login.
-     Add it as a second source next to the M3U (the M3U stays the one for live
-     TV): choose <em>Xtream Codes</em> / <em>Xtream login</em> in the app.</p>
-  <div class="row">
-    <span class="url" id="xtream"></span>
-    <button data-copy="xtream">Copy</button>
-  </div>
-  <p class="note">Server: the address above. Username and password: anything
-     you like (for example <code>nlziet</code> / <code>nlziet</code>); this
-     gateway has no accounts of its own. Works in OpenTV (Android TV) and in
-     browser players that read the licence from the manifest, such as
-     IPTVnator. Apps without Widevine show the list but cannot play it.</p>
-
-  <h2>Which apps can play the channels?</h2>
-  <p>The TV channels are Widevine-protected. An app plays them only if it has a
-     Widevine CDM <em>and</em> reads the DRM lines in the playlist. The pairing
-     screen (the QR card) is plain video, so it shows in anything.</p>
-  <table>
-    <thead><tr><th>App</th><th>TV channels</th><th>Pairing card</th><th>Notes</th></tr></thead>
-    <tbody>
-      <tr><td>Kodi + inputstream.adaptive</td><td class="yes">yes</td><td class="yes">yes</td><td>any OS; best on Android TV / Shield (Widevine L1)</td></tr>
-      <tr><td>Chrome / Edge (this browser player)</td><td class="yes">yes</td><td class="yes">yes</td><td>needs https or localhost</td></tr>
-      <tr><td>OTT Navigator</td><td class="yes">yes</td><td class="yes">yes</td><td>turn on hardware codecs</td></tr>
-      <tr><td>Prysm</td><td class="yes">yes</td><td class="yes">yes</td><td>ExoPlayer-based</td></tr>
-      <tr><td>VLC, mpv, ffplay</td><td class="no">no</td><td class="yes">yes</td><td>no Widevine CDM</td></tr>
-      <tr><td>TiviMate, IPTV Smarters, Perfect Player, Televizo, XCIPTV</td><td class="no">no</td><td class="yes">yes</td><td>ignore the DRM lines</td></tr>
-      <tr><td>iOS / Apple TV</td><td class="no">no</td><td class="yes">yes</td><td>FairPlay only, no Widevine</td></tr>
-    </tbody>
-  </table>
-  <p class="note">This is a limit of Widevine, not of the gateway: an app with
-     no CDM cannot play protected TV, and nothing here decrypts the stream.</p>
-</main>
-<script>
-  const origin = location.origin;
-  document.getElementById('m3u').textContent = origin + '/playlist.m3u';
-  document.getElementById('home').textContent = origin + '/';
-  document.getElementById('xtream').textContent = origin;
-  for (const btn of document.querySelectorAll('button[data-copy]')) {
-    btn.addEventListener('click', async () => {
-      const text = document.getElementById(btn.dataset.copy).textContent;
-      try {
-        await navigator.clipboard.writeText(text);
-        const old = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => btn.textContent = old, 1200);
-      } catch (e) {
-        // Clipboard needs a secure context; select the text as a fallback.
-        const r = document.createRange(); r.selectNode(document.getElementById(btn.dataset.copy));
-        getSelection().removeAllRanges(); getSelection().addRange(r);
-      }
-    });
-  }
-</script>
-</body>
-</html>
-"""
-
-
-def setup_page() -> str:
-    return SETUP_PAGE
 
 
 # User-Agent substrings of players whose MediaDrm/ExoPlayer stack already POSTs

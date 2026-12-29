@@ -48,7 +48,6 @@ from .player import (
     pairing_playlist,
     player_page,
     playlist,
-    setup_page,
     wants_android_flavor,
 )
 from . import xtream
@@ -268,12 +267,9 @@ def build_router(
         )
 
     def setup(_request, _match):
-        # Standalone "connect your player" page: live links + the app table.
-        return Reply(
-            200,
-            {"content-type": "text/html; charset=utf-8"},
-            setup_page().encode("utf-8"),
-        )
+        # The old "connect your player" page. Everything on it now lives on
+        # the front page (links, the app table), so old links land there.
+        return Reply(302, {"location": "/#apps", "cache-control": "no-store"}, b"")
 
     def epg_xml(_request, _match):
         # The programme guide as XMLTV. A player that read `url-tvg` from the
