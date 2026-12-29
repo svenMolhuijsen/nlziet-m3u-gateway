@@ -331,6 +331,36 @@ class XtreamTests(unittest.TestCase):
             info = self.call(username="u", password="p", action=action)
             self.assertEqual(info["user_info"]["status"], "Active")
 
+    def test_short_epg_is_now_and_next_base64(self):
+        import base64
+        import datetime as dt
+
+        from nlzietd.domain.models import EpgEntry
+
+        now = dt.datetime.now().astimezone()
+        iso = lambda d: d.isoformat(timespec="seconds")  # noqa: E731
+        entries = [
+            EpgEntry("npo1", "Voorbij", "", "", iso(now - dt.timedelta(hours=2)), iso(now - dt.timedelta(hours=1))),
+            EpgEntry("npo1", "Journaal", "", "Nieuws", iso(now - dt.timedelta(minutes=5)), iso(now + dt.timedelta(minutes=10))),
+            EpgEntry("npo1", "Straks", "Aflevering 2", "", iso(now + dt.timedelta(minutes=10)), iso(now + dt.timedelta(hours=1))),
+        ]
+
+        class Epg:
+            def listings(self, cid):
+                return entries if cid == "npo1" else []
+
+        vod = service()
+        num = vod.live_num("npo1")
+        short = xtream.handle(vod, {"action": ["get_short_epg"], "stream_id": [str(num)]},
+                              self.BASE, "iptv.example", "https", "x", epg=Epg())["epg_listings"]
+        titles = [base64.b64decode(x["title"]).decode() for x in short]
+        self.assertEqual(titles, ["Journaal", "Straks"])
+        self.assertEqual([x["now_playing"] for x in short], [1, 0])
+        self.assertEqual(base64.b64decode(short[1]["description"]).decode(), "Aflevering 2")
+        full = xtream.handle(vod, {"action": ["get_simple_data_table"], "stream_id": [str(num)]},
+                             self.BASE, "iptv.example", "https", "x", epg=Epg())["epg_listings"]
+        self.assertEqual(len(full), 3)
+
     def test_live_needs_the_channel_list(self):
         self.assertEqual(self.call(action="get_live_streams"), [])
 

@@ -437,7 +437,7 @@ def build_router(
             channels = None
         return _json(xtream.handle(
             vod, request.query, base, request.host, request.scheme,
-            request.user_agent, channels=channels,
+            request.user_agent, channels=channels, epg=epg,
         ))
 
     def xtream_live(request, match):
