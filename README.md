@@ -1,4 +1,4 @@
-![TVtolk: NLZiet als tv in je eigen IPTV-gids](docs/banner.jpg)
+![TVtolk: NLZiet live TV in your IPTV devices](docs/banner.jpg)
 
 # TVtolk
 
