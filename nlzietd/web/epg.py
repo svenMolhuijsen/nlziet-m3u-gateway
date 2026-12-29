@@ -39,10 +39,12 @@ from ..services.session import SessionService
 # cache, while a same-day programme change still appears within one TV-evening.
 DOC_TTL = 2 * 3600
 
-# How far ahead to build. Three days is what a player's guide view can show
-# without the file growing unwieldy (38 channels * ~60 programmes * 3 days is
-# a few hundred KB of XML, gzip-friendly and well within a TV's appetite).
-DEFAULT_DAYS = 3
+# How far ahead to build. One day: NLZiet's day call already runs on into the
+# next morning (most channels to ~07:00), which covers tonight, and every
+# extra day is another 38 calls per refresh for listings few people scroll
+# to. After midnight the new day is simply the one fetched. With TODAY_TTL
+# that is ~76 guide calls a day.
+DEFAULT_DAYS = 1
 
 # Rows are kept per (channel, day) in the store, so a restart costs nothing
 # and players never decide when NLZiet is asked. A player's read uses the
@@ -50,7 +52,8 @@ DEFAULT_DAYS = 3
 # day after midnight) is fetched on read. `sync()`, run by the daemon's
 # background job, refreshes rows past their lifetime: today's schedule can
 # still move (a news special, an overrun), tomorrow's almost never does.
-# That is ~38 * 2 + 76 = ~150 calls a day, whatever the players do.
+# With one day built (DEFAULT_DAYS) that is ~76 calls a day, whatever the
+# players do; LATER_TTL only matters when more days are configured.
 TODAY_TTL = 12 * 3600
 LATER_TTL = 24 * 3600
 
