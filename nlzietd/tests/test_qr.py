@@ -120,3 +120,27 @@ def _raw_scanlines(image: bytes) -> bytes:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SvgTests(unittest.TestCase):
+    """The browser page's QR: same modules as the PNG, drawn as one path."""
+
+    URL = "https://id.nlziet.nl/device?user_code=7M2GCT"
+
+    def test_every_dark_module_is_covered_exactly_once(self):
+        import re
+
+        grid = qr.matrix(self.URL)
+        doc = qr.svg(self.URL, border=4)
+        painted = set()
+        for x, y, w in re.findall(r"M(\d+) (\d+)h(\d+)v1h-\d+z", doc):
+            for dx in range(int(w)):
+                cell = (int(x) - 4 + dx, int(y) - 4)
+                self.assertNotIn(cell, painted)
+                painted.add(cell)
+        dark = {(x, y) for y, row in enumerate(grid) for x, on in enumerate(row) if on}
+        self.assertEqual(painted, dark)
+
+    def test_viewbox_includes_the_quiet_zone(self):
+        size = len(qr.matrix(self.URL)) + 8
+        self.assertIn(f'viewBox="0 0 {size} {size}"', qr.svg(self.URL, border=4))

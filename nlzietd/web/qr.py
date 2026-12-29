@@ -348,3 +348,30 @@ def encode_png(modules: list[list[bool]], scale: int = 1, border: int = 0) -> by
 def png(text: str, scale: int = 8, border: int = 4) -> bytes:
     """The whole image, ready to serve as `image/png`."""
     return encode_png(matrix(text), scale, border)
+
+
+def svg(text: str, border: int = 4) -> str:
+    """The same code as a vector image, for the browser page.
+
+    A PNG scaled up by CSS goes soft or needs `image-rendering: pixelated`;
+    an SVG with one path stays sharp at any size and weighs a few KB. Dark
+    modules are merged per row into runs, so the path stays short.
+    """
+    grid = matrix(text)
+    size = len(grid) + 2 * border
+    parts: list[str] = []
+    for y, row in enumerate(grid):
+        x = 0
+        while x < len(row):
+            if not row[x]:
+                x += 1
+                continue
+            start = x
+            while x < len(row) and row[x]:
+                x += 1
+            parts.append(f"M{start + border} {y + border}h{x - start}v1h-{x - start}z")
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" '
+        f'shape-rendering="crispEdges"><rect width="{size}" height="{size}" fill="#fff"/>'
+        f'<path fill="#0b0d10" d="{"".join(parts)}"/></svg>'
+    )

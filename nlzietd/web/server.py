@@ -18,6 +18,7 @@ behaviour without remembering to copy it.
 
 from __future__ import annotations
 
+import datetime
 import json
 import re
 import os
@@ -52,6 +53,7 @@ from .player import (
 )
 from . import xtream
 from .qr import png as qr_png
+from .qr import svg as qr_svg
 from .stream import PairingStream, StreamUnavailable
 
 Handler = Callable[["Request", re.Match], Reply]
@@ -316,6 +318,49 @@ def build_router(
             qr_png(view["url"]),
         )
 
+    def pair_qr_svg(_request, _match):
+        """The code as a vector image, for the browser page (sharp at any size)."""
+        if pairing is None:
+            return _error(404, "pairing not available")
+        view = pairing.view()
+        if view["state"] != "pending" or not view["url"]:
+            return _error(404, "no pairing code on screen", state=view["state"])
+        return Reply(
+            200,
+            {"content-type": "image/svg+xml", "cache-control": "no-store"},
+            qr_svg(view["url"]).encode("utf-8"),
+        )
+
+    def now_playing(_request, _match):
+        """What is on now and next, per channel, from the stored guide.
+
+        For the browser page's channel list. Reads the same rows as
+        /epg.xml, so it costs NLZiet nothing.
+        """
+        if epg is None:
+            return _json({})
+        now = datetime.datetime.now().astimezone()
+        out = {}
+        for cid in catalogue.channels():
+            current = upcoming = None
+            for entry in epg.listings(cid):
+                try:
+                    start = datetime.datetime.fromisoformat(entry.start)
+                    end = datetime.datetime.fromisoformat(entry.end)
+                except ValueError:
+                    continue
+                if start <= now < end:
+                    current = entry
+                elif start >= now and upcoming is None:
+                    upcoming = entry
+                    break
+            out[cid] = {
+                "now": current and {"title": current.title, "start": current.start,
+                                    "end": current.end},
+                "next": upcoming and {"title": upcoming.title, "start": upcoming.start},
+            }
+        return _json(out)
+
     def m3u(request, _match):
         base = f"{request.scheme}://{request.host}"
         if pairing is not None and not session.status().get("paired"):
@@ -407,6 +452,8 @@ def build_router(
     router.add("GET", r"/api/pair", pair_view)
     router.add("POST", r"/api/pair", pair_start)
     router.add("GET", r"/pair/qr\.png", pair_qr)
+    router.add("GET", r"/pair/qr\.svg", pair_qr_svg)
+    router.add("GET", r"/api/now", now_playing)
     router.add("GET", r"/pair/stream\.m3u8", pair_stream)
     router.add(
         "GET", r"/pair/stream/(?P<code>[A-Za-z0-9]+)/(?P<name>seg\d+\.ts)",

@@ -28,51 +28,176 @@ PLAYER_PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nlzietd</title>
+<meta name="theme-color" content="#0b0d10">
+<title>NLZiet · nlzietd</title>
 <style>
-  :root { color-scheme: dark; }
+  :root {
+    color-scheme: dark;
+    --bg: #0b0d10; --panel: #12161c; --panel-2: #171c24; --line: #232a34;
+    --text: #e8eaed; --muted: #9aa4b2; --faint: #6f7885;
+    --accent: #ff6a3d; --accent-2: #ffb547; --ok: #5ad08a; --err: #ff8f8f;
+    --radius: 14px;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #0b0d10; color: #e8eaed; }
-  header { display: flex; gap: .75rem; align-items: center; padding: .75rem 1rem; flex-wrap: wrap; }
-  h1 { font-size: 1rem; font-weight: 600; margin: 0; letter-spacing: .02em; }
-  select { background: #161a20; color: inherit; border: 1px solid #2a3038; border-radius: .4rem; padding: .35rem .5rem; font: inherit; }
-  main { padding: 0 1rem 1rem; }
-  video { width: 100%; max-height: calc(100vh - 8rem); background: #000; border-radius: .5rem; }
-  #status { margin: .5rem 0 0; color: #9aa4b2; font-size: .85rem; white-space: pre-wrap; }
-  #status.error { color: #ff8f8f; }
-  /* The pairing panel is meant to be read from a sofa, so the code is large
-     and the QR is the widest thing on the page. */
-  #pairing { max-width: 32rem; margin: 2.5rem auto 1rem; text-align: center; }
-  #pairing h2 { font-size: 1.05rem; font-weight: 600; margin: 0 0 .35rem; }
-  #pairing p { margin: .5rem 0; color: #9aa4b2; font-size: .9rem; }
-  #qrbox { display: inline-block; background: #fff; border-radius: .6rem; padding: .6rem; line-height: 0; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: radial-gradient(1200px 600px at 10% -10%, #1a1f29 0%, var(--bg) 55%) fixed;
+         color: var(--text); }
+  a { color: #8ab4f8; }
+
+  /* -- top bar ---------------------------------------------------------- */
+  header { display: flex; align-items: center; gap: 1rem; padding: .9rem 1.25rem;
+           border-bottom: 1px solid var(--line); background: rgba(11,13,16,.7);
+           backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 5; }
+  .brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; letter-spacing: .01em; }
+  .mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+          background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #160b05;
+          font-weight: 800; font-size: .9rem; box-shadow: 0 6px 20px -8px var(--accent); }
+  .brand small { font-weight: 500; color: var(--faint); margin-left: .15rem; }
+  .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: .45rem; font-size: .8rem; color: var(--muted);
+          border: 1px solid var(--line); border-radius: 999px; padding: .3rem .7rem; background: var(--panel); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  .dot.live { background: var(--ok); box-shadow: 0 0 0 3px rgba(90,208,138,.18); }
+  .dot.warn { background: var(--accent-2); }
+  header nav a { color: var(--muted); text-decoration: none; font-size: .88rem; padding: .35rem .6rem; border-radius: 8px; }
+  header nav a:hover { color: var(--text); background: var(--panel-2); }
+
+  /* -- layout ------------------------------------------------------------ */
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1.25rem;
+         padding: 1.25rem; max-width: 1600px; margin: 0 auto; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+
+  .stage { min-width: 0; }
+  .screen { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius);
+            overflow: hidden; box-shadow: 0 30px 60px -30px rgba(0,0,0,.8), 0 0 0 1px var(--line); }
+  video { width: 100%; height: 100%; display: block; background: #000; }
+  .nowbar { display: flex; gap: 1rem; align-items: center; margin-top: .9rem; }
+  .nowbar img { width: 56px; height: 56px; object-fit: contain; border-radius: 12px; background: var(--panel-2);
+                padding: 8px; border: 1px solid var(--line); }
+  .nowbar .meta { min-width: 0; flex: 1; }
+  .nowbar h2 { margin: 0; font-size: 1.15rem; font-weight: 650; }
+  .nowbar .prog { color: var(--muted); font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nowbar .next { color: var(--faint); font-size: .82rem; }
+  .bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: .45rem; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  #status { margin: .75rem 0 0; color: var(--faint); font-size: .82rem; white-space: pre-wrap; }
+  #status.error { color: var(--err); }
+
+  /* -- channel list -------------------------------------------------------- */
+  aside { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+          display: flex; flex-direction: column; min-height: 0; max-height: calc(100vh - 6.5rem);
+          position: sticky; top: 5rem; }
+  @media (max-width: 980px) { aside { max-height: none; position: static; } }
+  .search { padding: .8rem; border-bottom: 1px solid var(--line); }
+  .search input { width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+                  border-radius: 10px; padding: .55rem .75rem; font: inherit; outline: none; }
+  .search input:focus { border-color: #3a4554; }
+  #channels { list-style: none; margin: 0; padding: .35rem; overflow-y: auto; }
+  #channels li { display: grid; grid-template-columns: 26px 44px minmax(0, 1fr); gap: .65rem; align-items: center;
+                 padding: .5rem .55rem; border-radius: 10px; cursor: pointer; }
+  #channels li:hover { background: var(--panel-2); }
+  #channels li[aria-selected="true"] { background: linear-gradient(90deg, rgba(255,106,61,.16), rgba(255,106,61,.04));
+                                       box-shadow: inset 2px 0 0 var(--accent); }
+  #channels .num { color: var(--faint); font-size: .78rem; text-align: right; font-variant-numeric: tabular-nums; }
+  #channels img { width: 44px; height: 30px; object-fit: contain; }
+  #channels .name { font-weight: 600; font-size: .9rem; }
+  #channels .title { color: var(--muted); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #channels .bar { height: 3px; margin-top: .3rem; }
+  .empty { color: var(--faint); padding: 1rem; font-size: .85rem; }
+
+  /* -- pairing card ------------------------------------------------------- */
+  /* Read from a sofa: big code, big QR, three short steps. */
+  #pairing { grid-column: 1 / -1; display: grid; place-items: center; padding: 2rem 0 3rem; }
+  #pairing[hidden] { display: none; }
+  .card { width: min(880px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 22px;
+          display: grid; grid-template-columns: 1fr auto; gap: 2rem; padding: 2rem 2.25rem;
+          box-shadow: 0 40px 80px -40px rgba(0,0,0,.9); }
+  @media (max-width: 760px) { .card { grid-template-columns: 1fr; text-align: center; } }
+  .card h2 { margin: 0 0 .35rem; font-size: 1.5rem; }
+  #pairhint { color: var(--muted); margin: 0 0 1.25rem; }
+  .steps { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: .7rem; text-align: left; }
+  .steps li { display: flex; gap: .75rem; align-items: flex-start; color: var(--muted); }
+  .steps b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+             background: var(--panel-2); border: 1px solid var(--line); color: var(--text); font-size: .8rem; }
+  .steps strong { color: var(--text); font-weight: 600; }
+  #paircode { display: flex; gap: .5rem; margin: 0 0 .4rem; }
+  @media (max-width: 760px) { #paircode { justify-content: center; } }
+  #paircode span { font: 700 2rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .18em;
+                   padding: .55rem .4rem .55rem .65rem; border-radius: 12px; background: var(--panel-2);
+                   border: 1px solid var(--line); }
+  .actions { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+  @media (max-width: 760px) { .actions { justify-content: center; } }
+  .btn { display: inline-flex; align-items: center; gap: .4rem; border-radius: 10px; padding: .6rem 1rem;
+         font: 600 .9rem/1 inherit; text-decoration: none; border: 1px solid var(--line); background: var(--panel-2);
+         color: var(--text); cursor: pointer; }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1a0d06; border: 0; }
+  .btn[hidden] { display: none; }
+  #pairstate { color: var(--faint); font-size: .85rem; display: inline-flex; align-items: center; gap: .45rem; }
+  .spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent-2);
+          animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .qr { display: grid; place-items: center; gap: .6rem; }
+  #qrbox { background: #fff; padding: 14px; border-radius: 18px; line-height: 0;
+           box-shadow: 0 20px 50px -20px rgba(255,106,61,.45), 0 0 0 6px rgba(255,255,255,.04); }
   #qrbox[hidden] { display: none; }
-  #qrbox img { width: 13rem; height: 13rem; image-rendering: pixelated; }
-  #paircode { font: 700 1.9rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .22em; color: #e8eaed; }
-  #pairlink { color: #8ab4f8; word-break: break-all; }
-  #pairstate { color: #6f7885; font-size: .8rem; }
-  #pairretry { background: #1f2630; color: #e8eaed; border: 1px solid #2f3946; border-radius: .4rem; padding: .45rem .9rem; font: inherit; }
-  #pairretry[hidden] { display: none; }
+  #qrbox img { width: 240px; height: 240px; }
+  .qr small { color: var(--faint); font-size: .78rem; }
+  #pairlink { color: var(--faint); font-size: .78rem; word-break: break-all; }
+  body.pairing main > .stage, body.pairing main > aside { display: none; }
 </style>
 </head>
 <body>
 <header>
-  <h1>nlzietd</h1>
-  <select id="channel" aria-label="Kanaal"></select>
+  <div class="brand"><span class="mark">N</span>NLZiet <small>via nlzietd</small></div>
+  <div class="spacer"></div>
+  <span class="pill" id="sessionpill"><span class="dot" id="sessiondot"></span><span id="sessiontext">verbinden…</span></span>
+  <nav><a href="/setup">Apps &amp; links</a></nav>
 </header>
 <main>
   <section id="pairing" hidden>
-    <h2>Dit apparaat is nog niet gekoppeld</h2>
-    <p id="pairhint">koppelcode ophalen…</p>
-    <div id="qrbox" hidden><img id="qrimg" alt="QR-code met de koppelcode" width="208" height="208"></div>
-    <p id="paircode"></p>
-    <p><a id="pairlink" target="_blank" rel="noreferrer"></a></p>
-    <p id="pairstate"></p>
-    <button id="pairretry" hidden>Opnieuw</button>
+    <div class="card">
+      <div>
+        <h2>Koppel nlzietd aan NLZiet</h2>
+        <p id="pairhint">koppelcode ophalen…</p>
+        <ol class="steps">
+          <li><b>1</b><span>Scan de QR-code met je telefoon, of open <strong>id.nlziet.nl/device</strong>.</span></li>
+          <li><b>2</b><span>Log in met je <strong>NLZiet-account</strong>.</span></li>
+          <li><b>3</b><span>Vul deze code in en bevestig. Deze pagina gaat daarna vanzelf verder.</span></li>
+        </ol>
+        <p id="paircode" aria-live="polite"></p>
+        <div class="actions">
+          <a class="btn primary" id="pairopen" target="_blank" rel="noreferrer" hidden>Open id.nlziet.nl</a>
+          <button class="btn" id="pairretry" hidden>Opnieuw proberen</button>
+          <span id="pairstate"></span>
+        </div>
+      </div>
+      <div class="qr">
+        <div id="qrbox" hidden><img id="qrimg" alt="QR-code met de koppelcode" width="240" height="240"></div>
+        <small>scan met de camera van je telefoon</small>
+        <a id="pairlink" target="_blank" rel="noreferrer"></a>
+      </div>
+    </div>
   </section>
-  <video id="video" controls autoplay muted playsinline></video>
-  <p id="status">laden…</p>
-  <p style="margin:.75rem 0 0;font-size:.82rem;color:#6f7885"><a href="/setup" style="color:#8ab4f8">Alle links en ondersteunde apps</a></p>
+
+  <div class="stage">
+    <div class="screen"><video id="video" controls autoplay muted playsinline></video></div>
+    <div class="nowbar">
+      <img id="nowlogo" alt="" hidden>
+      <div class="meta">
+        <h2 id="nowname">&nbsp;</h2>
+        <div class="prog" id="nowtitle"></div>
+        <div class="bar"><i id="nowbar"></i></div>
+        <div class="next" id="nownext"></div>
+      </div>
+    </div>
+    <p id="status">laden…</p>
+  </div>
+
+  <aside>
+    <div class="search"><input id="filter" type="search" placeholder="Zoek een zender…" aria-label="Zoek een zender"></div>
+    <ul id="channels" role="listbox" aria-label="Zenders"><li class="empty">zenders laden…</li></ul>
+  </aside>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/shaka-player@4/dist/shaka-player.compiled.js"></script>
 <script>
@@ -81,12 +206,16 @@ PLAYER_PAGE = """<!doctype html>
 // localhost, a LAN address and a tailnet name.
 const origin = location.origin;
 const video = document.getElementById('video');
-const select = document.getElementById('channel');
 const statusEl = document.getElementById('status');
 
 function say(text, isError) {
   statusEl.textContent = text;
   statusEl.classList.toggle('error', !!isError);
+}
+
+function setSession(state, text) {
+  document.getElementById('sessiondot').className = 'dot ' + state;
+  document.getElementById('sessiontext').textContent = text;
 }
 
 // EME - the browser API behind Widevine - only exists in a secure context:
@@ -115,9 +244,9 @@ function describe(detail) {
 }
 
 // A dead session looks like a network failure to Shaka, which is unhelpful.
-// The daemon knows better: /api/status says whether the token on disk is still
-// alive. Ask it, and when it is not, ask for a code instead of pointing at a
-// config file - the person reading this is holding a remote, not a shell.
+// The daemon knows better: /api/status says whether there is still a session
+// to use. Ask it, and when there is not, ask for a code instead of pointing at
+// a config file - the person reading this is holding a remote, not a shell.
 let recovering = false;
 
 async function explainFailure(detail) {
@@ -134,7 +263,7 @@ async function explainFailure(detail) {
           if (ok) location.reload();
         });
       }
-      return 'de sessie van nlzietd is verlopen. Koppel opnieuw in het venster hierboven; daarna herlaadt de pagina.';
+      return 'de koppeling met NLZiet is verlopen. Koppel opnieuw; daarna herlaadt de pagina.';
     }
   } catch (err) {
     // The daemon is unreachable; the original error says more than this.
@@ -144,15 +273,14 @@ async function explainFailure(detail) {
 
 // -- pairing ---------------------------------------------------------------
 // When there is no session, the page asks the daemon for a code and shows it,
-// the way a TV does. That is not a nicety: the daemon may be on a shelf with
-// nobody at a keyboard, and the person holding the NLZiet password may be on
-// the sofa. Everything below is presentation; the state machine is server-side
-// (`PairingService`), and this page only reads it.
+// the way a TV does. Everything below is presentation; the state machine is
+// server-side (`PairingService`), and this page only reads it.
 const pairingEl = document.getElementById('pairing');
 const qrBox = document.getElementById('qrbox');
 const qrImg = document.getElementById('qrimg');
 const codeEl = document.getElementById('paircode');
 const linkEl = document.getElementById('pairlink');
+const openEl = document.getElementById('pairopen');
 const hintEl = document.getElementById('pairhint');
 const stateEl = document.getElementById('pairstate');
 const retryEl = document.getElementById('pairretry');
@@ -165,7 +293,6 @@ retryEl.addEventListener('click', () => {
 });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const minutes = (seconds) => Math.max(0, Math.ceil(seconds / 60));
 
 async function sessionState() {
   return (await (await fetch(origin + '/api/status')).json()).session || {};
@@ -180,36 +307,63 @@ async function pairRequest(method) {
 
 function showPairing() {
   pairingEl.hidden = false;
-  video.hidden = true;
+  document.body.classList.add('pairing');
+  setSession('warn', 'niet gekoppeld');
   say('');
 }
 
 function hidePairing() {
   pairingEl.hidden = true;
-  video.hidden = false;
+  document.body.classList.remove('pairing');
+}
+
+// "7M2GCT" reads better as "7M2 GCT" from across a room.
+function renderCode(code) {
+  codeEl.replaceChildren(...[code.slice(0, 3), code.slice(3)].filter(Boolean).map((part) => {
+    const span = document.createElement('span');
+    span.textContent = part;
+    return span;
+  }));
+}
+
+let countdown = null;
+function renderCountdown(seconds) {
+  clearInterval(countdown);
+  const until = Date.now() + seconds * 1000;
+  const tick = () => {
+    const left = Math.max(0, Math.round((until - Date.now()) / 1000));
+    stateEl.innerHTML = '<span class="spin"></span>wachten op bevestiging · nog '
+      + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  };
+  tick();
+  countdown = setInterval(tick, 1000);
 }
 
 function renderPairing(view) {
   retryEl.hidden = true;
   if (view.state === 'pending' && view.code) {
-    codeEl.textContent = view.code;
-    linkEl.href = view.url;
-    linkEl.textContent = view.url;
+    renderCode(view.code);
+    linkEl.href = openEl.href = view.url;
+    linkEl.textContent = view.url.replace('https://', '').replace('http://', '');
+    openEl.hidden = false;
     // The image comes from the daemon, not from a client-side QR library: the
-    // same code then reaches an M3U player through tvg-logo, and the page works
-    // without a CDN.
-    qrImg.src = origin + '/pair/qr.png?code=' + encodeURIComponent(view.code);
+    // page works without a CDN, and the code is the daemon's own.
+    const src = origin + '/pair/qr.svg?code=' + encodeURIComponent(view.code);
+    if (qrImg.getAttribute('src') !== src) qrImg.src = src;
     qrBox.hidden = false;
-    hintEl.textContent = 'Scan de code of open de link. Log in met je NLZIET-account en bevestig.';
-    stateEl.textContent = 'nog ' + minutes(view.expires_in) + ' min geldig';
+    hintEl.textContent = 'Eén keer koppelen; daarna vernieuwt nlzietd de sessie zelf.';
+    renderCountdown(view.expires_in || 0);
   } else if (view.state === 'paired') {
-    hintEl.textContent = 'gekoppeld, de zenders worden geladen…';
+    clearInterval(countdown);
+    hintEl.textContent = 'Gekoppeld! De zenders worden geladen…';
     stateEl.textContent = '';
   } else if (view.state === 'expired') {
-    hintEl.textContent = 'de code is verlopen, er komt zo een nieuwe…';
+    clearInterval(countdown);
+    hintEl.textContent = 'De code is verlopen, er komt zo een nieuwe…';
     stateEl.textContent = '';
   } else if (view.state === 'failed') {
-    hintEl.textContent = 'koppelen is niet gelukt.';
+    clearInterval(countdown);
+    hintEl.textContent = 'Koppelen is niet gelukt.';
     stateEl.textContent = view.detail || '';
     retryEl.hidden = false;
   } else {
@@ -287,6 +441,7 @@ async function boot() {
   } catch (err) {
     // /api/status is unreachable; let the player try and report the real thing.
   }
+  setSession('live', 'gekoppeld');
   start();
 }
 
@@ -309,6 +464,20 @@ async function explainInsecureContext() {
     + 'of, op deze machine zelf, http://localhost:' + (location.port || '8099') + '/.', true);
 }
 
+// -- guide ("now" and "next") ------------------------------------------------
+// From /api/now, which reads the daemon's stored guide: refreshing it every
+// minute costs NLZiet nothing.
+let guide = {};
+const clock = (iso) => new Date(iso).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+function progress(item) {
+  if (!item) return 0;
+  const start = Date.parse(item.start), end = Date.parse(item.end);
+  return Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100));
+}
+async function refreshGuide() {
+  try { guide = await (await fetch(origin + '/api/now')).json(); } catch (err) { /* keep the last one */ }
+}
+
 async function start() {
   const player = new shaka.Player();
   await player.attach(video);
@@ -328,7 +497,7 @@ async function start() {
         + (body.detail || body.error || response.status), true);
       return;
     }
-    channels = body;
+    channels = body.sort((a, b) => a.number - b.number);
   } catch (err) {
     say('kan de zenderlijst niet ophalen: ' + err, true);
     return;
@@ -338,31 +507,80 @@ async function start() {
     return;
   }
 
-  for (const channel of channels) {
-    const option = document.createElement('option');
-    option.value = channel.id;
-    option.textContent = channel.number + '. ' + channel.name;
-    select.appendChild(option);
+  await refreshGuide();
+  const list = document.getElementById('channels');
+  const filter = document.getElementById('filter');
+  let current = null;
+
+  function row(channel) {
+    const li = document.createElement('li');
+    li.setAttribute('role', 'option');
+    li.dataset.id = channel.id;
+    li.innerHTML = '<span class="num"></span><img alt="" loading="lazy"><div>'
+      + '<div class="name"></div><div class="title"></div><div class="bar"><i></i></div></div>';
+    li.querySelector('.num').textContent = channel.number;
+    li.querySelector('img').src = channel.logo;
+    li.querySelector('.name').textContent = channel.name;
+    li.addEventListener('click', () => load(channel.id));
+    return li;
   }
+
+  function paintGuide() {
+    for (const li of list.children) {
+      const info = guide[li.dataset.id] || {};
+      const title = li.querySelector('.title');
+      if (!title) continue;
+      title.textContent = info.now ? info.now.title : '';
+      li.querySelector('.bar > i').style.width = progress(info.now) + '%';
+    }
+    paintNow();
+  }
+
+  function paintNow() {
+    const channel = channels.find((c) => c.id === current);
+    if (!channel) return;
+    const info = guide[channel.id] || {};
+    const logo = document.getElementById('nowlogo');
+    logo.src = channel.logo; logo.hidden = !channel.logo;
+    document.getElementById('nowname').textContent = channel.name;
+    document.getElementById('nowtitle').textContent = info.now
+      ? clock(info.now.start) + '–' + clock(info.now.end) + '  ' + info.now.title : '';
+    document.getElementById('nowbar').style.width = progress(info.now) + '%';
+    document.getElementById('nownext').textContent = info.next
+      ? 'Straks ' + clock(info.next.start) + '  ' + info.next.title : '';
+    document.title = channel.name + (info.now ? ' · ' + info.now.title : '') + ' · NLZiet';
+  }
+
+  list.replaceChildren(...channels.map(row));
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    for (const li of list.children) {
+      const info = guide[li.dataset.id] || {};
+      const hay = (li.textContent + ' ' + (info.now ? info.now.title : '')).toLowerCase();
+      li.hidden = !!q && !hay.includes(q);
+    }
+  });
+  paintGuide();
+  setInterval(async () => { await refreshGuide(); paintGuide(); }, 60000);
 
   // Deep link: /?channel=npo1, otherwise the first channel.
   const wanted = new URLSearchParams(location.search).get('channel');
-  const initial = channels.some((c) => c.id === wanted) ? wanted : channels[0].id;
-  select.value = initial;
-  select.addEventListener('change', () => load(select.value));
-  load(initial);
+  load(channels.some((c) => c.id === wanted) ? wanted : channels[0].id);
 
   async function load(channelId) {
+    current = channelId;
+    for (const li of list.children) li.setAttribute('aria-selected', String(li.dataset.id === channelId));
+    paintNow();
     // The licence endpoint is per channel because the licence token is bound
     // to one stream session; switching channels means a new one.
     player.configure({
       drm: { servers: { 'com.widevine.alpha': origin + '/licence/' + channelId } },
     });
-    say('verbinden met ' + channelId + '…');
+    say('verbinden…');
     try {
       await player.unload();
       await player.load(origin + '/manifest/' + channelId + '.mpd');
-      say('speelt: ' + channelId);
+      say('');
       history.replaceState(null, '', '?channel=' + encodeURIComponent(channelId));
     } catch (err) {
       // load() rejects with the same shaka.util.Error the event carries, so it
