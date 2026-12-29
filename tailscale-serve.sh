@@ -11,7 +11,7 @@
 set -eu
 
 # Port the daemon listens on inside this shared namespace (loopback http).
-SERVE_PORT="${NLZIETD_PORT:-8099}"
+SERVE_PORT="${TVTOLK_PORT:-8099}"
 
 # Hand off to the image's real entrypoint in the background so we can watch for
 # the node to be ready and then configure Serve.

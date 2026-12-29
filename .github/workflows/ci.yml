@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tools (the daemon itself needs only the standard library)
+        run: pip install ruff coverage
+      - name: Lint
+        run: |
+          ruff check tvtolk
+          node --check tvtolk/web/static/app.js
+      - name: Tests with coverage
+        run: |
+          coverage run -m unittest discover -s tvtolk/tests -t .
+          coverage report

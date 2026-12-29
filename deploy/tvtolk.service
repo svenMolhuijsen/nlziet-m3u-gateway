@@ -1,0 +1,39 @@
+# systemd user unit for tvtolk on a Linux host (tested on Bazzite / Fedora
+# atomic). The daemon needs only Python 3.12+ and, for the pairing video
+# channel, ffmpeg; both are standard on most desktops.
+#
+# Install (assuming the repo is cloned to ~/tvtolk):
+#   mkdir -p ~/.config/systemd/user ~/.local/state/tvtolk
+#   cp deploy/tvtolk.service ~/.config/systemd/user/tvtolk.service
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now tvtolk.service
+#   sudo loginctl enable-linger "$USER"        # start at boot without a login
+#
+# Tailscale Serve gives browsers https without certificate files:
+#   tailscale serve --bg 8099
+# Then use https://<this-node>.<tailnet>.ts.net/playlist.m3u on the tailnet and
+# http://<lan-ip>:8099/playlist.m3u for devices that are not (such as a TV).
+#
+# A *Tailscale Service* (stable name decoupled from the node) needs a tagged
+# host: re-authenticate with a tagged auth key or use a dedicated container
+# node, then `tailscale serve --service=svc:<name> --https=443 8099`. See
+# QUICKSTART.md.
+[Unit]
+Description=TVtolk - private NLZiet gateway (M3U, Xtream, XMLTV)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/tvtolk
+Environment=TVTOLK_HOST=0.0.0.0
+Environment=TVTOLK_STATE=%h/.local/state/tvtolk
+Environment=TVTOLK_FFMPEG=/usr/bin/ffmpeg
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m tvtolk
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

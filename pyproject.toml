@@ -1,0 +1,44 @@
+[project]
+name = "tvtolk"
+version = "0.2.0"
+description = "A gateway to use your personal NLZiet subscription in your IPTV apps."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+dependencies = []  # standard library only, on purpose
+
+[project.scripts]
+tvtolk = "tvtolk.app:main"
+
+[project.urls]
+Source = "https://github.com/svenMolhuijsen/tvtolk"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["tvtolk*"]
+
+[tool.setuptools.package-data]
+"tvtolk.web" = ["static/*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# The page and the test fixtures hold long HTML/JSON literals.
+"tvtolk/web/player.py" = ["E501"]
+"tvtolk/tests/*" = ["E501", "E731"]
+
+[tool.coverage.run]
+source = ["tvtolk"]
+omit = ["tvtolk/tests/*", "tvtolk/smoke.py", "tvtolk/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = false
