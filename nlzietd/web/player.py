@@ -171,6 +171,18 @@ PLAYER_PAGE = """<!doctype html>
                font: .85rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); }
   .linkcard.hero { max-width: 560px; border-color: #3a2a22; background: linear-gradient(180deg, rgba(255,106,61,.07), var(--panel)); }
   .tip { color: var(--faint); font-size: .82rem; margin: .8rem 0 0; }
+  .settings { margin-top: .8rem; max-width: 560px; }
+  .settings summary { cursor: pointer; color: var(--muted); font-size: .88rem; }
+  .settings[open] summary { color: var(--text); margin-bottom: .7rem; }
+  .settings form { display: grid; gap: .6rem; background: var(--panel); border: 1px solid var(--line);
+                   border-radius: 12px; padding: .9rem; }
+  .settings label { display: grid; gap: .3rem; color: var(--muted); font-size: .82rem; }
+  .settings label[hidden] { display: none; }
+  .settings input { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+                    padding: .5rem .6rem; font: inherit; }
+  .formrow { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  #loginmsg { font-size: .82rem; color: var(--faint); }
+  #loginmsg.ok { color: var(--ok); } #loginmsg.err { color: var(--err); }
   .advanced { margin-top: 1rem; }
   .advanced summary { cursor: pointer; color: var(--muted); font-size: .88rem; margin-bottom: .75rem; }
   .advanced[open] summary { color: var(--text); }
@@ -229,13 +241,27 @@ PLAYER_PAGE = """<!doctype html>
       <ol class="easy">
         <li><b>1</b><div><strong>Installeer een app.</strong> Op een Android/Google TV: <em>OpenTV</em> uit de Play Store. Op de computer: <em>IPTVnator</em> (zet bij instellingen de speler op ‘HTML5 Player’).</div></li>
         <li><b>2</b><div><strong>Kies in de app ‘bron toevoegen’ en dan ‘Xtream’.</strong> Dat is gewoon een soort inlog.</div></li>
-        <li><b>3</b><div><strong>Vul in:</strong> bij server het adres hieronder, bij gebruikersnaam en wachtwoord allebei <code>nlziet</code>. Klaar: zenders, films en series verschijnen vanzelf.</div></li>
+        <li><b>3</b><div><strong>Vul in:</strong> bij server het adres hieronder, en <span id="loginhint">bij gebruikersnaam en wachtwoord allebei <code>nlziet</code></span>. Klaar: zenders, films en series verschijnen vanzelf.</div></li>
       </ol>
       <div class="linkcard hero">
         <b>Serveradres</b>
         <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream">Kopieer</button></div>
-        <span>gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)</span>
+        <span id="logincard">gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)</span>
       </div>
+      <details class="settings" id="loginsettings">
+        <summary>Inlog instellen of wijzigen</summary>
+        <form id="loginform" autocomplete="off">
+          <label>Gebruikersnaam <input name="username" required maxlength="64" autocapitalize="off" spellcheck="false"></label>
+          <label>Nieuw wachtwoord <input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+          <label id="currentrow" hidden>Huidig wachtwoord <input name="current" type="password" autocomplete="current-password"></label>
+          <div class="formrow">
+            <button class="btn primary" type="submit">Opslaan</button>
+            <button class="btn" type="button" id="loginclear" hidden>Inlog uitzetten</button>
+            <span id="loginmsg"></span>
+          </div>
+          <p class="tip">Na het wijzigen moet je het nieuwe wachtwoord ook in je apps invullen. Zonder ingestelde inlog werkt elke naam en elk wachtwoord.</p>
+        </form>
+      </details>
       <p class="tip">Werkt live tv niet in OpenTV? Voeg daar dan ook de playlist toe (onder ‘Voor gevorderden’); films en series blijven via de inlog gaan. Je tv of telefoon moet dit adres wel kunnen bereiken, bijvoorbeeld via hetzelfde Tailscale-netwerk.</p>
       <details class="advanced">
         <summary>Voor gevorderden: playlist en gids</summary>
@@ -669,6 +695,57 @@ for (const button of document.querySelectorAll('[data-copy]')) {
     }
   });
 }
+
+// -- Xtream login settings -----------------------------------------------------
+// Open by default (any name and password). Once set, the daemon checks it on
+// every Xtream entry point; changing or clearing it needs the current one.
+const loginForm = document.getElementById('loginform');
+const loginMsg = document.getElementById('loginmsg');
+function loginNote(text, kind) { loginMsg.textContent = text; loginMsg.className = kind || ''; }
+function paintLogin(view) {
+  const hint = document.getElementById('loginhint');
+  const card = document.getElementById('logincard');
+  document.getElementById('currentrow').hidden = !view.protected;
+  document.getElementById('loginclear').hidden = !view.protected;
+  if (view.protected) {
+    hint.innerHTML = 'bij gebruikersnaam <code></code> en het wachtwoord dat je hebt ingesteld';
+    hint.querySelector('code').textContent = view.username;
+    card.textContent = 'gebruikersnaam: ' + view.username + ' · wachtwoord: het wachtwoord dat je hebt ingesteld';
+    loginForm.username.value = view.username;
+  } else {
+    hint.innerHTML = 'bij gebruikersnaam en wachtwoord allebei <code>nlziet</code>';
+    card.textContent = 'gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)';
+  }
+}
+async function saveLogin(payload) {
+  const response = await fetch(origin + '/api/xtream', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || response.status);
+  return body;
+}
+fetch(origin + '/api/xtream').then((r) => r.ok ? r.json() : null).then((view) => {
+  if (view) paintLogin(view); else document.getElementById('loginsettings').hidden = true;
+}).catch(() => {});
+loginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  try {
+    const view = await saveLogin({ username: loginForm.username.value, password: loginForm.password.value,
+                                   current: loginForm.current.value });
+    loginForm.password.value = ''; loginForm.current.value = '';
+    paintLogin(view);
+    loginNote('Opgeslagen. Vul het nieuwe wachtwoord ook in je apps in.', 'ok');
+  } catch (err) { loginNote(err.message, 'err'); }
+});
+document.getElementById('loginclear').addEventListener('click', async () => {
+  try {
+    const view = await saveLogin({ clear: true, current: loginForm.current.value });
+    loginForm.current.value = '';
+    paintLogin(view);
+    loginNote('Inlog uitgezet: elke naam en elk wachtwoord werkt weer.', 'ok');
+  } catch (err) { loginNote(err.message, 'err'); }
+});
 
 // Everything above is a declaration; this is the one entry point, so no `let`
 // is read before it is initialised.

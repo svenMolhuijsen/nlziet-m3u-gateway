@@ -29,6 +29,7 @@ from .services.playback import PlaybackService
 from .services.profile import ProfileSessions
 from .services.session import SessionService
 from .services.transport import TransportService
+from .services.credentials import XtreamCredentials
 from .services.vod import IdMap, VodService
 from .web.epg import EpgService
 from .web.server import Router, build_router, make_server, server_context
@@ -179,6 +180,7 @@ def build(settings: Settings) -> App:
         stream=stream,
         epg=epg,
         vod=vod,
+        credentials=XtreamCredentials(store),
     )
     return App(settings, session, profiles, playback, transport, pairing, stream, router,
                epg, vod)

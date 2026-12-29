@@ -165,8 +165,23 @@ def build_router(
     stream: PairingStream | None = None,
     epg=None,
     vod=None,
+    credentials=None,
 ) -> Router:
     router = Router()
+
+    def _xtream_ok(username, password) -> bool:
+        return credentials is None or credentials.check(username, password)
+
+    def _query_login(request):
+        q = request.query
+        return (q.get("username") or [""])[0], (q.get("password") or [""])[0]
+
+    def _path_login(match):
+        return (urllib.parse.unquote(match.group("user")),
+                urllib.parse.unquote(match.group("pw")))
+
+    def _refused():
+        return _error(401, "wrong Xtream username or password")
 
     def health(_request, _match):
         return _json({"ok": True})
@@ -477,6 +492,11 @@ def build_router(
     def player_api(request, _match):
         if vod is None:
             return _error(404, "on-demand catalogue disabled")
+        if not _xtream_ok(*_query_login(request)):
+            # What Xtream panels answer for a wrong login, on every action:
+            # apps read auth=0 as "check your username and password".
+            return _json({"user_info": {"auth": 0, "status": "Disabled",
+                                        "message": "wrong username or password"}})
         base = f"{request.scheme}://{request.host}"
         try:
             channels = sorted(catalogue.channels().values(), key=lambda c: c.number)
@@ -493,6 +513,8 @@ def build_router(
         # licence URL inside - the only form NLZiet's live TV comes in.
         if vod is None:
             return _error(404, "on-demand catalogue disabled")
+        if not _xtream_ok(*_path_login(match)):
+            return _refused()
         channel_id = vod.live_channel(int(match.group("num")))
         if channel_id is None:
             return _error(404, "unknown channel", num=match.group("num"))
@@ -506,6 +528,8 @@ def build_router(
         # `/movie/<user>/<pass>/<num>.mpd`, `/series/...` and `/vod/manifest/`
         # all land here. Anything after `.mpd` (a `|licence` suffix a player
         # did not strip, percent-encoded or not) is ignored by the pattern.
+        if "user" in match.groupdict() and not _xtream_ok(*_path_login(match)):
+            return _refused()
         key = _vod_key(match)
         num = match.group("num")
         base = f"{request.scheme}://{request.host}"
@@ -529,10 +553,38 @@ def build_router(
     router.add("GET", r"/player_api\.php", player_api)
     # Classic Xtream panel scripts: the playlist and the guide under the names
     # Xtream clients ask for. Same documents as /playlist.m3u and /epg.xml.
-    router.add("GET", r"/get\.php", m3u)
-    router.add("GET", r"/xmltv\.php", epg_xml)
-    router.add("GET", r"/live/[^/]+/[^/]+/(?P<num>\d+)\.[A-Za-z0-9]+.*", xtream_live)
-    router.add("GET", r"/(?:movie|series)/[^/]+/[^/]+/(?P<num>\d+)\.mpd.*", vod_manifest)
+    def xtream_m3u(request, match):
+        return m3u(request, match) if _xtream_ok(*_query_login(request)) else _refused()
+
+    def xtream_xmltv(request, match):
+        return epg_xml(request, match) if _xtream_ok(*_query_login(request)) else _refused()
+
+    def xtream_settings(_request, _match):
+        if credentials is None:
+            return _error(404, "no settings store")
+        return _json(credentials.view())
+
+    def xtream_settings_save(request, _match):
+        if credentials is None:
+            return _error(404, "no settings store")
+        try:
+            body = json.loads(request.body or b"{}")
+        except ValueError:
+            return _error(400, "body must be JSON")
+        try:
+            if body.get("clear"):
+                return _json(credentials.clear(body.get("current")))
+            return _json(credentials.set(body.get("username", ""), body.get("password", ""),
+                                         body.get("current")))
+        except ValueError as err:  # CredentialError
+            return _error(400, str(err))
+
+    router.add("GET", r"/get\.php", xtream_m3u)
+    router.add("GET", r"/xmltv\.php", xtream_xmltv)
+    router.add("GET", r"/live/(?P<user>[^/]+)/(?P<pw>[^/]+)/(?P<num>\d+)\.[A-Za-z0-9]+.*", xtream_live)
+    router.add("GET", r"/api/xtream", xtream_settings)
+    router.add("POST", r"/api/xtream", xtream_settings_save)
+    router.add("GET", r"/(?:movie|series)/(?P<user>[^/]+)/(?P<pw>[^/]+)/(?P<num>\d+)\.mpd.*", vod_manifest)
     router.add("GET", r"/vod/manifest/(?P<num>\d+)\.mpd", vod_manifest)
     router.add("GET", r"/vod/seg/(?P<num>\d+)/(?P<rest>.+)", vod_segment)
     router.add("POST", r"/vod/licence/(?P<num>\d+)", vod_licence)
