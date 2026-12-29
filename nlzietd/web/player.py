@@ -60,6 +60,9 @@ PLAYER_PAGE = """<!doctype html>
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
   .dot.live { background: var(--ok); box-shadow: 0 0 0 3px rgba(90,208,138,.18); }
   .dot.warn { background: var(--accent-2); }
+  .lang { background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
+          font: 600 .75rem inherit; padding: .25rem .55rem; margin-right: .4rem; cursor: pointer; }
+  .lang:hover { color: var(--text); }
   header nav a { color: var(--muted); text-decoration: none; font-size: .88rem; padding: .35rem .6rem; border-radius: 8px; }
   header nav a:hover { color: var(--text); background: var(--panel-2); }
 
@@ -250,29 +253,29 @@ PLAYER_PAGE = """<!doctype html>
   <div class="brand"><span class="mark">N</span>NLZiet <small>via nlzietd</small></div>
   <div class="spacer"></div>
   <span class="pill" id="sessionpill"><span class="dot" id="sessiondot"></span><span id="sessiontext">verbinden…</span></span>
-  <nav><a href="/setup">Alle apps</a></nav>
+  <nav><button class="lang" id="langtoggle" type="button">EN</button><a href="/setup" data-i18n="t0">Alle apps</a></nav>
 </header>
 <main>
   <section id="pairing" hidden>
     <div class="card">
       <div>
-        <h2>Koppel nlzietd aan NLZiet</h2>
+        <h2 data-i18n="t1">Koppel nlzietd aan NLZiet</h2>
         <p id="pairhint">koppelcode ophalen…</p>
         <ol class="steps">
-          <li><b>1</b><span>Scan de QR-code met je telefoon, of open <strong>id.nlziet.nl/device</strong>.</span></li>
-          <li><b>2</b><span>Log in met je <strong>NLZiet-account</strong>.</span></li>
-          <li><b>3</b><span>Vul deze code in en bevestig. Deze pagina gaat daarna vanzelf verder.</span></li>
+          <li data-i18n="t2"><b>1</b><span>Scan de QR-code met je telefoon, of open <strong>id.nlziet.nl/device</strong>.</span></li>
+          <li data-i18n="t3"><b>2</b><span>Log in met je <strong>NLZiet-account</strong>.</span></li>
+          <li data-i18n="t4"><b>3</b><span>Vul deze code in en bevestig. Deze pagina gaat daarna vanzelf verder.</span></li>
         </ol>
         <p id="paircode" aria-live="polite"></p>
         <div class="actions">
           <a class="btn primary" id="pairopen" target="_blank" rel="noreferrer" hidden>Open id.nlziet.nl</a>
-          <button class="btn" id="pairretry" hidden>Opnieuw proberen</button>
+          <button class="btn" id="pairretry" hidden data-i18n="t5">Opnieuw proberen</button>
           <span id="pairstate"></span>
         </div>
       </div>
       <div class="qr">
         <div id="qrbox" hidden><img id="qrimg" alt="QR-code met de koppelcode" width="240" height="240"></div>
-        <small>scan met de camera van je telefoon</small>
+        <small data-i18n="t6">scan met de camera van je telefoon</small>
         <a id="pairlink" target="_blank" rel="noreferrer"></a>
       </div>
     </div>
@@ -280,86 +283,85 @@ PLAYER_PAGE = """<!doctype html>
 
   <div class="guide">
     <div class="warnbox" id="httpwarn" hidden>
-      <b>Deze pagina is niet beveiligd (http)</b>
-      <p>Je opent nlzietd via <code id="httpseen"></code>. Kijken in de browser werkt daardoor niet: browsers spelen Widevine alleen af via <strong>https</strong>. Tv-apps zoals OpenTV en Kodi werken wel gewoon. Wil je ook in de browser kijken? Open deze pagina via een https-adres, bijvoorbeeld je Tailscale-adres (zie stap 2).</p>
+      <b data-i18n="t7">Deze pagina is niet beveiligd (http)</b>
+      <p data-i18n="t8">Je opent nlzietd via <code id="httpseen"></code>. Kijken in de browser werkt daardoor niet: browsers spelen Widevine alleen af via <strong>https</strong>. Tv-apps zoals OpenTV en Kodi werken wel gewoon. Wil je ook in de browser kijken? Open deze pagina via een https-adres, bijvoorbeeld je Tailscale-adres (zie stap 2).</p>
     </div>
     <section class="hello">
-      <h2>Gelukt, NLZiet is gekoppeld</h2>
-      <p>Rechts speelt een voorbeeld zonder geluid. Hieronder zet je in drie stappen je eigen tv-app of speler op.</p>
+      <h2 data-i18n="t9">Gelukt, NLZiet is gekoppeld</h2>
+      <p data-i18n="t10">Rechts speelt een voorbeeld zonder geluid. Hieronder zet je in drie stappen je eigen tv-app of speler op.</p>
     </section>
 
     <section class="step">
-      <h3><b>1</b>Kan je apparaat het afspelen?</h3>
-      <p>NLZiet gebruikt <strong>Widevine</strong>-beveiliging; je apparaat moet dat ondersteunen.</p>
+      <h3 data-i18n="t11"><b>1</b>Kan je apparaat het afspelen?</h3>
+      <p data-i18n="t12">NLZiet gebruikt <strong>Widevine</strong>-beveiliging; je apparaat moet dat ondersteunen.</p>
       <ul class="checks">
-        <li class="yes"><strong>Android TV / Google TV</strong> en <strong>Chrome, Edge of Firefox</strong> (via https)</li>
-        <li class="no"><strong>iPhone, iPad, Apple TV en Safari</strong></li>
+        <li class="yes" data-i18n="t13"><strong>Android TV / Google TV</strong> en <strong>Chrome, Edge of Firefox</strong> (via https)</li>
+        <li class="no" data-i18n="t14"><strong>iPhone, iPad, Apple TV en Safari</strong></li>
       </ul>
-      <p class="tip">Twijfel je over een Android-apparaat? Check het met de app <a href="https://play.google.com/store/apps/details?id=com.androidfung.drminfo" target="_blank" rel="noreferrer">DRM Info</a>.</p>
     </section>
 
     <section class="step">
-      <h3><b>2</b>Klopt het adres van deze server?</h3>
-      <p>Dit is het adres dat je straks in je app invult. Je tv of telefoon moet het kunnen bereiken.</p>
+      <h3 data-i18n="t16"><b>2</b>Klopt het adres van deze server?</h3>
+      <p data-i18n="t17">Dit is het adres dat je straks in je app invult. Je tv of telefoon moet het kunnen bereiken.</p>
       <form id="addrform" class="addr">
         <input id="addr" name="addr" inputmode="url" autocapitalize="off" spellcheck="false" aria-label="Adres van deze server">
-        <button class="btn primary" type="submit">Opslaan</button>
+        <button class="btn primary" type="submit" data-i18n="t18">Opslaan</button>
       </form>
       <p id="addrnote" class="tip"></p>
-      <p class="tip"><strong>Gebruik je Tailscale?</strong> Vul dan je Tailscale-adres in, bijvoorbeeld <code>https://nlziet.jouw-netwerk.ts.net</code>. Dat werkt overal waar Tailscale aanstaat, en het is meteen https.</p>
-      <p class="tip"><strong>Waarom https?</strong> Kijken in de browser kan alleen via een https-adres (of op de server zelf via <code>localhost</code>). Tv-apps zoals OpenTV en Kodi werken ook met een gewoon http-adres.</p>
+      <p class="tip" data-i18n="t19"><strong>Gebruik je Tailscale?</strong> Vul dan je Tailscale-adres in, bijvoorbeeld <code>https://nlziet.jouw-netwerk.ts.net</code>. Dat werkt overal waar Tailscale aanstaat, en het is meteen https.</p>
+      <p class="tip" data-i18n="t20"><strong>Waarom https?</strong> Kijken in de browser kan alleen via een https-adres (of op de server zelf via <code>localhost</code>). Tv-apps zoals OpenTV en Kodi werken ook met een gewoon http-adres.</p>
       <details class="advanced">
-        <summary>Geen Tailscale? Andere mogelijkheden</summary>
+        <summary data-i18n="t21">Geen Tailscale? Andere mogelijkheden</summary>
         <ul class="checks">
-          <li class="yes"><strong>Alleen tv kijken, thuis:</strong> het thuisnetwerk-adres is genoeg, bijvoorbeeld <code>http://192.168.1.20:8099</code>. Geef de server een vast IP in je router, anders klopt het adres na een herstart niet meer.</li>
-          <li class="yes"><strong>Een andere VPN</strong> (ZeroTier, NetBird, Headscale of je eigen WireGuard): werkt ook buiten de deur. Https krijg je daar niet altijd vanzelf.</li>
-          <li class="yes"><strong>Eigen domein met een reverse proxy</strong> (Caddy of Traefik met Let’s Encrypt): een https-adres zoals <code>https://tv.thuis.jouwdomein.nl</code>, bereikbaar binnen je netwerk of VPN.</li>
-          <li class="no"><strong>Niet doen: openzetten op internet</strong> (port forwarding, Cloudflare Tunnel). Dan staat je NLZiet-account voor iedereen open, en delen buiten je huishouden mag niet volgens NLZiet.</li>
+          <li class="yes" data-i18n="t22"><strong>Alleen tv kijken, thuis:</strong> het thuisnetwerk-adres is genoeg, bijvoorbeeld <code>http://192.168.1.20:8099</code>. Geef de server een vast IP in je router, anders klopt het adres na een herstart niet meer.</li>
+          <li class="yes" data-i18n="t23"><strong>Een andere VPN</strong> (ZeroTier, NetBird, Headscale of je eigen WireGuard): werkt ook buiten de deur. Https krijg je daar niet altijd vanzelf.</li>
+          <li class="yes" data-i18n="t24"><strong>Eigen domein met een reverse proxy</strong> (Caddy of Traefik met Let’s Encrypt): een https-adres zoals <code>https://tv.thuis.jouwdomein.nl</code>, bereikbaar binnen je netwerk of VPN.</li>
+          <li class="no" data-i18n="t25"><strong>Niet doen: openzetten op internet</strong> (port forwarding, Cloudflare Tunnel). Dan staat je NLZiet-account voor iedereen open, en delen buiten je huishouden mag niet volgens NLZiet.</li>
         </ul>
-        <p class="tip">Pas het adres hierboven aan als je de pagina via <code>localhost</code> of een ander adres opende dan je apps gebruiken, als je later Tailscale of een eigen domein instelt, of als het IP-adres van de server is veranderd.</p>
+        <p class="tip" data-i18n="t26">Pas het adres hierboven aan als je de pagina via <code>localhost</code> of een ander adres opende dan je apps gebruiken, als je later Tailscale of een eigen domein instelt, of als het IP-adres van de server is veranderd.</p>
       </details>
     </section>
 
     <section class="step links" aria-label="Kijken in je eigen app">
-      <h3><b>3</b>Zet je app op</h3>
-      <p><strong>Installeer een app.</strong> Op een Android/Google TV: <em>OpenTV</em> uit de Play Store. Op de computer: <em>IPTVnator</em> (zet bij instellingen de speler op ‘HTML5 Player’). Kies daarna in de app ‘bron toevoegen’ en een van deze twee:</p>
+      <h3 data-i18n="t27"><b>3</b>Zet je app op</h3>
+      <p data-i18n="t28"><strong>Installeer een app.</strong> Op een Android/Google TV: <em>OpenTV</em> uit de Play Store. Op de computer: <em>IPTVnator</em> (zet bij instellingen de speler op ‘HTML5 Player’). Kies daarna in de app ‘bron toevoegen’ en een van deze twee:</p>
       <div class="options">
         <div class="option recommended">
-          <div class="opthead"><b>Xtream-inlog</b><span class="badge">aanbevolen</span></div>
-          <p>Eén inlog voor alles: <strong>live tv, films, series en de gids</strong>, met posters en afleveringen.</p>
-          <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream">Kopieer</button></div>
+          <div class="opthead"><b data-i18n="t29">Xtream-inlog</b><span class="badge" data-i18n="t30">aanbevolen</span></div>
+          <p data-i18n="t31">Eén inlog voor alles: <strong>live tv, films, series en de gids</strong>, met posters en afleveringen.</p>
+          <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream" data-i18n="cp">Kopieer</button></div>
           <span id="logincard">gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)</span>
           <span id="porthint"></span>
           <ol class="mini">
-            <li>Kies ‘Xtream’ of ‘Xtream Codes’.</li>
-            <li>Server: het adres hierboven.</li>
+            <li data-i18n="t32">Kies ‘Xtream’ of ‘Xtream Codes’.</li>
+            <li data-i18n="t33">Server: het adres hierboven.</li>
             <li id="loginhint">Gebruikersnaam en wachtwoord: allebei <code>nlziet</code>.</li>
           </ol>
         </div>
         <div class="option">
-          <div class="opthead"><b>Playlist (M3U)</b><span class="badge quiet">alternatief</span></div>
-          <p>Alleen <strong>live tv</strong>, met de gids als tweede link. Kies dit als je app geen Xtream kent, of als live tv via Xtream niet afspeelt (OpenTV bijvoorbeeld). Je kunt het ook náást Xtream gebruiken.</p>
-          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u">Kopieer</button></div>
-          <span>playlist voor Kodi, OpenTV en OTT Navigator</span>
-          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg">Kopieer</button></div>
-          <span>gids (XMLTV): vandaag tot in de nacht</span>
+          <div class="opthead"><b>Playlist (M3U)</b><span class="badge quiet" data-i18n="t34">alternatief</span></div>
+          <p data-i18n="t35">Alleen <strong>live tv</strong>, met de gids als tweede link. Kies dit als je app geen Xtream kent, of als live tv via Xtream niet afspeelt (OpenTV bijvoorbeeld). Je kunt het ook náást Xtream gebruiken.</p>
+          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u" data-i18n="cp">Kopieer</button></div>
+          <span data-i18n="t36">playlist voor Kodi, OpenTV en OTT Navigator</span>
+          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg" data-i18n="cp">Kopieer</button></div>
+          <span data-i18n="t37">gids (XMLTV): vandaag tot in de nacht</span>
         </div>
       </div>
       <details class="settings" id="loginsettings">
-        <summary>Inlog instellen of wijzigen</summary>
+        <summary data-i18n="t38">Inlog instellen of wijzigen</summary>
         <form id="loginform" autocomplete="off">
-          <label>Gebruikersnaam <input name="username" required maxlength="64" autocapitalize="off" spellcheck="false"></label>
-          <label>Nieuw wachtwoord <input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
-          <label id="currentrow" hidden>Huidig wachtwoord <input name="current" type="password" autocomplete="current-password"></label>
+          <label><span data-i18n="lGebruikersnaam">Gebruikersnaam </span><input name="username" required maxlength="64" autocapitalize="off" spellcheck="false"></label>
+          <label><span data-i18n="lNieuw">Nieuw wachtwoord </span><input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+          <label id="currentrow" hidden><span data-i18n="lHuidig">Huidig wachtwoord </span><input name="current" type="password" autocomplete="current-password"></label>
           <div class="formrow">
-            <button class="btn primary" type="submit">Opslaan</button>
-            <button class="btn" type="button" id="loginclear" hidden>Inlog uitzetten</button>
+            <button class="btn primary" type="submit" data-i18n="t18">Opslaan</button>
+            <button class="btn" type="button" id="loginclear" hidden data-i18n="t39">Inlog uitzetten</button>
             <span id="loginmsg"></span>
           </div>
-          <p class="tip">Na het wijzigen moet je het nieuwe wachtwoord ook in je apps invullen. Zonder ingestelde inlog werkt elke naam en elk wachtwoord.</p>
+          <p class="tip" data-i18n="t40">Na het wijzigen moet je het nieuwe wachtwoord ook in je apps invullen. Zonder ingestelde inlog werkt elke naam en elk wachtwoord.</p>
         </form>
       </details>
-      <a class="more" href="/setup">Welke apps werken, en waarom →</a>
+      <a class="more" href="/setup" data-i18n="t41">Welke apps werken, en waarom →</a>
     </section>
   </div>
 
@@ -378,11 +380,81 @@ PLAYER_PAGE = """<!doctype html>
       <p id="status">laden…</p>
     </div>
     <div class="search"><input id="filter" type="search" placeholder="Zoek een zender…" aria-label="Zoek een zender"></div>
-    <ul id="channels" role="listbox" aria-label="Zenders"><li class="empty">zenders laden…</li></ul>
+    <ul id="channels" role="listbox" aria-label="Zenders"><li class="empty" data-i18n="t42">zenders laden…</li></ul>
   </aside>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/shaka-player@4/dist/shaka-player.compiled.js"></script>
 <script>
+// -- language -----------------------------------------------------------------
+// Dutch when the system language is Dutch, English otherwise; the NL/EN
+// button overrides it and the choice is remembered in this browser.
+const EN = {
+"t0": "All apps", "cp": "Copy",
+"t1": "Link nlzietd to NLZiet",
+"t2": "<b>1</b><span>Scan the QR code with your phone, or open <strong>id.nlziet.nl/device</strong>.</span>",
+"t3": "<b>2</b><span>Sign in with your <strong>NLZiet account</strong>.</span>",
+"t4": "<b>3</b><span>Enter this code and confirm. This page continues by itself.</span>",
+"t5": "Try again",
+"t6": "scan with your phone camera",
+"t7": "This page is not secure (http)",
+"t8": "You opened nlzietd via <code id=\\"httpseen\\"></code>. Watching in the browser does not work then: browsers only play Widevine over <strong>https</strong>. TV apps such as OpenTV and Kodi work fine. Want to watch in the browser too? Open this page via an https address, for example your Tailscale address (see step 2).",
+"t9": "Done, NLZiet is linked",
+"t10": "A muted preview plays on the right. Below, set up your own TV app or player in three steps.",
+"t11": "<b>1</b>Can your device play it?",
+"t12": "NLZiet uses <strong>Widevine</strong> protection; your device has to support it.",
+"t13": "<strong>Android TV / Google TV</strong> and <strong>Chrome, Edge or Firefox</strong> (over https)",
+"t14": "<strong>iPhone, iPad, Apple TV and Safari</strong>",
+"t16": "<b>2</b>Is this server address right?",
+"t17": "This is the address you will enter in your app. Your TV or phone has to be able to reach it.",
+"t18": "Save",
+"t19": "<strong>Using Tailscale?</strong> Enter your Tailscale address, for example <code>https://nlziet.your-network.ts.net</code>. It works wherever Tailscale is on, and it is https right away.",
+"t20": "<strong>Why https?</strong> Watching in a browser only works over an https address (or on the server itself via <code>localhost</code>). TV apps such as OpenTV and Kodi also work with a plain http address.",
+"t21": "No Tailscale? Other options",
+"t22": "<strong>Only TV apps, at home:</strong> the home network address is enough, for example <code>http://192.168.1.20:8099</code>. Give the server a fixed IP in your router, or the address may change after a restart.",
+"t23": "<strong>Another VPN</strong> (ZeroTier, NetBird, Headscale or your own WireGuard): works away from home too. You do not always get https with it.",
+"t24": "<strong>Your own domain with a reverse proxy</strong> (Caddy or Traefik with Let’s Encrypt): an https address such as <code>https://tv.home.yourdomain.com</code>, reachable inside your network or VPN.",
+"t25": "<strong>Do not: open it to the internet</strong> (port forwarding, Cloudflare Tunnel). Your NLZiet account is then open to anyone, and NLZiet does not allow sharing outside your household.",
+"t26": "Change the address above if you opened this page via <code>localhost</code> or another address than your apps use, if you set up Tailscale or a domain later, or if the server’s IP address changed.",
+"t27": "<b>3</b>Set up your app",
+"t28": "<strong>Install an app.</strong> On an Android/Google TV: <em>OpenTV</em> from the Play Store. On a computer: <em>IPTVnator</em> (set the player to ‘HTML5 Player’ in its settings). Then choose ‘add source’ in the app and one of these two:",
+"t29": "Xtream login",
+"t30": "recommended",
+"t31": "One login for everything: <strong>live TV, films, series and the guide</strong>, with posters and episodes.",
+"t32": "Choose ‘Xtream’ or ‘Xtream Codes’.",
+"t33": "Server: the address above.",
+"t34": "alternative",
+"t35": "Only <strong>live TV</strong>, with the guide as a second link. Pick this if your app has no Xtream, or if live TV does not play through Xtream (OpenTV, for example). You can also use it next to Xtream.",
+"t36": "playlist for Kodi, OpenTV and OTT Navigator",
+"t37": "guide (XMLTV): today, into the night",
+"t38": "Set or change the login",
+"t39": "Turn login off",
+"t40": "After a change, enter the new password in your apps too. Without a login set, any name and password work.",
+"t41": "Which apps work, and why →",
+"t42": "loading channels…",
+"lGebruikersnaam": "Username ",
+"lNieuw": "New password ",
+"lHuidig": "Current password "
+};
+const LANG = (() => {
+  const asked = new URLSearchParams(location.search).get('lang');
+  if (asked === 'nl' || asked === 'en') localStorage.setItem('nlzietd-lang', asked);
+  const saved = localStorage.getItem('nlzietd-lang');
+  if (saved === 'nl' || saved === 'en') return saved;
+  return (navigator.languages || [navigator.language || '']).some((l) => String(l).toLowerCase().startsWith('nl')) ? 'nl' : 'en';
+})();
+const t = (nl, en) => (LANG === 'en' ? en : nl);
+document.documentElement.lang = LANG;
+if (LANG === 'en') {
+  for (const el of document.querySelectorAll('[data-i18n]')) if (EN[el.dataset.i18n]) el.innerHTML = EN[el.dataset.i18n];
+  document.getElementById('filter').placeholder = 'Search a channel…';
+  document.getElementById('qrimg').alt = 'QR code with the pairing code';
+}
+document.getElementById('langtoggle').textContent = LANG === 'en' ? 'NL' : 'EN';
+document.getElementById('langtoggle').addEventListener('click', () => {
+  localStorage.setItem('nlzietd-lang', LANG === 'en' ? 'nl' : 'en');
+  location.reload();
+});
+
 // The page is served from the same origin as the manifest, so every URL is
 // built from location.origin. That is what makes it work unchanged on
 // localhost, a LAN address and a tailnet name.
@@ -411,18 +483,18 @@ const emeAvailable = typeof navigator.requestMediaKeySystemAccess === 'function'
 // The codes worth translating. Everything else falls through to Shaka's own
 // message, which is at least in English rather than a number.
 const DRM_HINTS = {
-  6001: 'deze browser heeft geen Widevine, of staat het niet toe op deze pagina',
-  6002: 'de browser kon de CDM niet starten',
-  6007: 'de licentieserver wees het verzoek af',
-  6008: 'het antwoord van de licentieserver werd geweigerd',
-  6020: 'Widevine werkt alleen via https of http://localhost',
+  6001: t('deze browser heeft geen Widevine, of staat het niet toe op deze pagina', 'this browser has no Widevine, or does not allow it on this page'),
+  6002: t('de browser kon de CDM niet starten', 'the browser could not start the CDM'),
+  6007: t('de licentieserver wees het verzoek af', 'the licence server refused the request'),
+  6008: t('het antwoord van de licentieserver werd geweigerd', 'the licence server answer was rejected'),
+  6020: t('Widevine werkt alleen via https of http://localhost', 'Widevine only works over https or http://localhost'),
 };
 
 function describe(detail) {
   const code = detail && detail.code;
   const hint = DRM_HINTS[code];
-  if (hint) return 'afspelen mislukt: ' + hint + ' (code ' + code + ')';
-  return 'afspelen mislukt: ' + ((detail && detail.message) || detail);
+  if (hint) return t('afspelen mislukt: ', 'playback failed: ') + hint + ' (code ' + code + ')';
+  return t('afspelen mislukt: ', 'playback failed: ') + ((detail && detail.message) || detail);
 }
 
 // A dead session looks like a network failure to Shaka, which is unhelpful.
@@ -445,7 +517,7 @@ async function explainFailure(detail) {
           if (ok) location.reload();
         });
       }
-      return 'de koppeling met NLZiet is verlopen. Koppel opnieuw; daarna herlaadt de pagina.';
+      return t('de koppeling met NLZiet is verlopen. Koppel opnieuw; daarna herlaadt de pagina.', 'the link with NLZiet has expired. Link again; the page reloads afterwards.');
     }
   } catch (err) {
     // The daemon is unreachable; the original error says more than this.
@@ -490,7 +562,7 @@ async function pairRequest(method) {
 function showPairing() {
   pairingEl.hidden = false;
   document.body.classList.add('pairing');
-  setSession('warn', 'niet gekoppeld');
+  setSession('warn', t('niet gekoppeld', 'not linked'));
   say('');
 }
 
@@ -514,7 +586,7 @@ function renderCountdown(seconds) {
   const until = Date.now() + seconds * 1000;
   const tick = () => {
     const left = Math.max(0, Math.round((until - Date.now()) / 1000));
-    stateEl.innerHTML = '<span class="spin"></span>wachten op bevestiging · nog '
+    stateEl.innerHTML = '<span class="spin"></span>' + t('wachten op bevestiging · nog ', 'waiting for confirmation · ')
       + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
   };
   tick();
@@ -533,23 +605,23 @@ function renderPairing(view) {
     const src = origin + '/pair/qr.svg?code=' + encodeURIComponent(view.code);
     if (qrImg.getAttribute('src') !== src) qrImg.src = src;
     qrBox.hidden = false;
-    hintEl.textContent = 'Eén keer koppelen; daarna vernieuwt nlzietd de sessie zelf.';
+    hintEl.textContent = t('Eén keer koppelen; daarna vernieuwt nlzietd de sessie zelf.', 'Link once; after that nlzietd renews the session by itself.');
     renderCountdown(view.expires_in || 0);
   } else if (view.state === 'paired') {
     clearInterval(countdown);
-    hintEl.textContent = 'Gekoppeld! De zenders worden geladen…';
+    hintEl.textContent = t('Gekoppeld! De zenders worden geladen…', 'Linked! Loading the channels…');
     stateEl.textContent = '';
   } else if (view.state === 'expired') {
     clearInterval(countdown);
-    hintEl.textContent = 'De code is verlopen, er komt zo een nieuwe…';
+    hintEl.textContent = t('De code is verlopen, er komt zo een nieuwe…', 'The code expired, a new one is coming…');
     stateEl.textContent = '';
   } else if (view.state === 'failed') {
     clearInterval(countdown);
-    hintEl.textContent = 'Koppelen is niet gelukt.';
+    hintEl.textContent = t('Koppelen is niet gelukt.', 'Linking did not work.');
     stateEl.textContent = view.detail || '';
     retryEl.hidden = false;
   } else {
-    hintEl.textContent = 'koppelcode ophalen…';
+    hintEl.textContent = t('koppelcode ophalen…', 'getting a pairing code…');
   }
 }
 
@@ -563,7 +635,7 @@ function waitForPairing() {
     (ok) => { pairingPromise = null; return ok; },
     (err) => {
       pairingPromise = null;
-      hintEl.textContent = 'koppelen mislukt: ' + err.message;
+      hintEl.textContent = t('koppelen mislukt: ', 'linking failed: ') + err.message;
       return false;
     },
   );
@@ -601,21 +673,20 @@ async function runPairing() {
 
 async function boot() {
   if (!window.shaka) {
-    say('Shaka Player kon niet worden geladen (cdn.jsdelivr.net onbereikbaar). '
-      + 'De streams zelf werken zonder internet naar de CDN van NLZiet.', true);
+    say(t('Shaka Player kon niet worden geladen (cdn.jsdelivr.net onbereikbaar).', 'Shaka Player could not be loaded (cdn.jsdelivr.net unreachable).'), true);
     return;
   }
   if (!emeAvailable) {
     // No Widevine on this page (plain http): the guide and the channel list
     // still work, only playback does not - the banner above explains why.
-    say(location.protocol === 'https:' ? 'Deze browser heeft geen Widevine.' : 'Afspelen kan hier niet via http; zie de melding links.', true);
-    try { if ((await sessionState()).paired) setSession('live', 'gekoppeld'); } catch (err) { /* daemon gone */ }
+    say(location.protocol === 'https:' ? t('Deze browser heeft geen Widevine.', 'This browser has no Widevine.') : t('Afspelen kan hier niet via http; zie de melding links.', 'Playback is not possible over http; see the notice on the left.'), true);
+    try { if ((await sessionState()).paired) setSession('live', t('gekoppeld', 'linked')); } catch (err) { /* daemon gone */ }
     start(false);
     return;
   }
   shaka.polyfill.installAll();
   if (!shaka.Player.isBrowserSupported()) {
-    say('Deze browser kan geen DASH/Widevine afspelen.', true);
+    say(t('Deze browser kan geen DASH/Widevine afspelen.', 'This browser cannot play DASH/Widevine.'), true);
     return;
   }
   try {
@@ -627,7 +698,7 @@ async function boot() {
   } catch (err) {
     // /api/status is unreachable; let the player try and report the real thing.
   }
-  setSession('live', 'gekoppeld');
+  setSession('live', t('gekoppeld', 'linked'));
   start();
 }
 
@@ -635,7 +706,7 @@ async function boot() {
 // From /api/now, which reads the daemon's stored guide: refreshing it every
 // minute costs NLZiet nothing.
 let guide = {};
-const clock = (iso) => new Date(iso).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+const clock = (iso) => new Date(iso).toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'nl-NL', { hour: '2-digit', minute: '2-digit' });
 function progress(item) {
   if (!item) return 0;
   const start = Date.parse(item.start), end = Date.parse(item.end);
@@ -662,17 +733,17 @@ async function start(canPlay = true) {
     if (!response.ok) {
       // The daemon is up but its catalogue is not: say which, instead of
       // showing "no channels" as if the subscription were empty.
-      say('kan de zenderlijst niet ophalen: '
+      say(t('kan de zenderlijst niet ophalen: ', 'cannot get the channel list: ')
         + (body.detail || body.error || response.status), true);
       return;
     }
     channels = body.sort((a, b) => a.number - b.number);
   } catch (err) {
-    say('kan de zenderlijst niet ophalen: ' + err, true);
+    say(t('kan de zenderlijst niet ophalen: ', 'cannot get the channel list: ') + err, true);
     return;
   }
   if (!channels.length) {
-    say('geen zenders in de catalogus', true);
+    say(t('geen zenders in de catalogus', 'no channels in the catalogue'), true);
     return;
   }
 
@@ -716,7 +787,7 @@ async function start(canPlay = true) {
       ? clock(info.now.start) + '–' + clock(info.now.end) + '  ' + info.now.title : '';
     document.getElementById('nowbar').style.width = progress(info.now) + '%';
     document.getElementById('nownext').textContent = info.next
-      ? 'Straks ' + clock(info.next.start) + '  ' + info.next.title : '';
+      ? t('Straks ', 'Next ') + clock(info.next.start) + '  ' + info.next.title : '';
     document.title = channel.name + (info.now ? ' · ' + info.now.title : '') + ' · NLZiet';
   }
 
@@ -746,7 +817,7 @@ async function start(canPlay = true) {
     player.configure({
       drm: { servers: { 'com.widevine.alpha': origin + '/licence/' + channelId } },
     });
-    say('verbinden…');
+    say(t('verbinden…', 'connecting…'));
     try {
       await player.unload();
       await player.load(origin + '/manifest/' + channelId + '.mpd');
@@ -774,8 +845,8 @@ function paintLinks(base) {
     const url = new URL(base);
     const port = url.port || (url.protocol === 'https:' ? '443' : '80');
     document.getElementById('porthint').textContent =
-      'Vraagt je app apart om een poort? Vul dan ' + port + ' in, en bij server alleen '
-      + url.protocol + '//' + url.hostname + '.';
+      t('Vraagt je app apart om een poort? Vul dan ' + port + ' in, en bij server alleen ', 'Does your app ask for a port separately? Enter ' + port + ', and only ')
+      + url.protocol + '//' + url.hostname + t('.', ' as the server.');
   } catch (err) { /* not a URL yet */ }
 }
 paintLinks(origin);
@@ -803,17 +874,17 @@ function isPrivate(host) {
 }
 function judgeAddress(value) {
   let host = '';
-  try { host = new URL(value).hostname; } catch (err) { return ['warn', 'Dit is geen geldig adres.']; }
-  if (host === 'localhost' || host.startsWith('127.')) return ['warn', 'Dit adres werkt alleen op de server zelf. Vul het adres in dat je tv kan bereiken.'];
-  if (isPrivate(host)) return ['warn', 'Dit is een thuisnetwerk-adres: het werkt alleen thuis, en zonder https niet in de browser.'];
-  if (host.endsWith('.ts.net')) return ['ok', 'Tailscale-adres: werkt overal waar Tailscale aanstaat, en is https.'];
-  return ['ok', value.startsWith('https://') ? 'Ziet er goed uit.' : 'Let op: zonder https kun je niet in de browser kijken.'];
+  try { host = new URL(value).hostname; } catch (err) { return ['warn', t('Dit is geen geldig adres.', 'This is not a valid address.')]; }
+  if (host === 'localhost' || host.startsWith('127.')) return ['warn', t('Dit adres werkt alleen op de server zelf. Vul het adres in dat je tv kan bereiken.', 'This address only works on the server itself. Enter the address your TV can reach.')];
+  if (isPrivate(host)) return ['warn', t('Dit is een thuisnetwerk-adres: het werkt alleen thuis, en zonder https niet in de browser.', 'This is a home network address: it only works at home, and not in a browser without https.')];
+  if (host.endsWith('.ts.net')) return ['ok', t('Tailscale-adres: werkt overal waar Tailscale aanstaat, en is https.', 'Tailscale address: works wherever Tailscale is on, and is https.')];
+  return ['ok', value.startsWith('https://') ? t('Ziet er goed uit.', 'Looks good.') : t('Let op: zonder https kun je niet in de browser kijken.', 'Note: without https you cannot watch in a browser.')];
 }
 function paintAddress(value, saved) {
   addrInput.value = value;
   const [kind, text] = judgeAddress(value);
   addrNote.className = 'tip ' + kind;
-  addrNote.textContent = (saved ? 'Opgeslagen. ' : '') + text;
+  addrNote.textContent = (saved ? t('Opgeslagen. ', 'Saved. ') : '') + text;
   let clean = value; while (clean.endsWith('/')) clean = clean.slice(0, -1);
   paintLinks(clean);
 }
@@ -827,17 +898,17 @@ document.getElementById('addrform').addEventListener('submit', async (event) => 
     body: JSON.stringify({ public_url: addrInput.value.trim() }),
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) { addrNote.className = 'tip warn'; addrNote.textContent = body.error || 'Opslaan mislukt.'; return; }
+  if (!response.ok) { addrNote.className = 'tip warn'; addrNote.textContent = body.error || t('Opslaan mislukt.', 'Saving failed.'); return; }
   paintAddress(body.public_url || origin, true);
 });
 for (const button of document.querySelectorAll('[data-copy]')) {
   button.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(LINKS[button.dataset.copy]);
-      button.textContent = 'Gekopieerd'; button.classList.add('done');
-      setTimeout(() => { button.textContent = 'Kopieer'; button.classList.remove('done'); }, 1500);
+      button.textContent = t('Gekopieerd', 'Copied'); button.classList.add('done');
+      setTimeout(() => { button.textContent = t('Kopieer', 'Copy'); button.classList.remove('done'); }, 1500);
     } catch (err) {
-      button.textContent = 'Selecteer zelf';
+      button.textContent = t('Selecteer zelf', 'Select it yourself');
     }
   });
 }
@@ -854,13 +925,13 @@ function paintLogin(view) {
   document.getElementById('currentrow').hidden = !view.protected;
   document.getElementById('loginclear').hidden = !view.protected;
   if (view.protected) {
-    hint.innerHTML = 'Gebruikersnaam <code></code> en het wachtwoord dat je hebt ingesteld.';
+    hint.innerHTML = t('Gebruikersnaam <code></code> en het wachtwoord dat je hebt ingesteld.', 'Username <code></code> and the password you set.');
     hint.querySelector('code').textContent = view.username;
-    card.textContent = 'gebruikersnaam: ' + view.username + ' · wachtwoord: het wachtwoord dat je hebt ingesteld';
+    card.textContent = t('gebruikersnaam: ', 'username: ') + view.username + t(' · wachtwoord: het wachtwoord dat je hebt ingesteld', ' · password: the one you set');
     loginForm.username.value = view.username;
   } else {
-    hint.innerHTML = 'Gebruikersnaam en wachtwoord: allebei <code>nlziet</code>.';
-    card.textContent = 'gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)';
+    hint.innerHTML = t('Gebruikersnaam en wachtwoord: allebei <code>nlziet</code>.', 'Username and password: both <code>nlziet</code>.');
+    card.textContent = t('gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)', 'username: nlziet · password: nlziet (anything works)');
   }
 }
 async function saveLogin(payload) {
@@ -881,7 +952,7 @@ loginForm.addEventListener('submit', async (event) => {
                                    current: loginForm.current.value });
     loginForm.password.value = ''; loginForm.current.value = '';
     paintLogin(view);
-    loginNote('Opgeslagen. Vul het nieuwe wachtwoord ook in je apps in.', 'ok');
+    loginNote(t('Opgeslagen. Vul het nieuwe wachtwoord ook in je apps in.', 'Saved. Enter the new password in your apps too.'), 'ok');
   } catch (err) { loginNote(err.message, 'err'); }
 });
 document.getElementById('loginclear').addEventListener('click', async () => {
@@ -889,7 +960,7 @@ document.getElementById('loginclear').addEventListener('click', async () => {
     const view = await saveLogin({ clear: true, current: loginForm.current.value });
     loginForm.current.value = '';
     paintLogin(view);
-    loginNote('Inlog uitgezet: elke naam en elk wachtwoord werkt weer.', 'ok');
+    loginNote(t('Inlog uitgezet: elke naam en elk wachtwoord werkt weer.', 'Login turned off: any name and password work again.'), 'ok');
   } catch (err) { loginNote(err.message, 'err'); }
 });
 
