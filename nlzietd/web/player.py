@@ -69,7 +69,7 @@ PLAYER_PAGE = """<!doctype html>
   /* -- layout ------------------------------------------------------------ */
   main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 1.5rem;
          padding: 1.25rem; max-width: 1600px; margin: 0 auto; }
-  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  @media (max-width: 980px) { main { grid-template-columns: minmax(0, 1fr); } }
 
   .stage { min-width: 0; }
   .screen { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius);

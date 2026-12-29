@@ -8,6 +8,14 @@ Watch your own NLZiet subscription in **Kodi**, **OTT Navigator**, **Prysm**,
 via Xtream or M3U + XMLTV. TiviMate, IPTV Smarters and VLC have no Widevine
 support, so they can list channels but not play them (see the app table below).
 
+In OpenTV on Android TV, through the Xtream login:
+
+| Live TV with the guide | Programme details |
+| --- | --- |
+| ![OpenTV guide](docs/screenshots/opentv-guide.png) | ![OpenTV programme details](docs/screenshots/opentv-programme.png) |
+| **Films** | **Series** |
+| ![OpenTV films](docs/screenshots/opentv-films.jpg) | ![OpenTV series](docs/screenshots/opentv-series.jpg) |
+
 `nlzietd` is a small NLZiet gateway for the machines on your own network. It
 logs in with your own account, finds what is on a channel right now, and serves
 the pieces a player needs to play it:
