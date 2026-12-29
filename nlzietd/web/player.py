@@ -296,7 +296,7 @@ PLAYER_PAGE = """<!doctype html>
       <p data-i18n="t12">NLZiet gebruikt <strong>Widevine</strong>-beveiliging; je apparaat moet dat ondersteunen.</p>
       <ul class="checks">
         <li class="yes" data-i18n="t13"><strong>Android TV / Google TV</strong> en <strong>Chrome, Edge of Firefox</strong> (via https)</li>
-        <li class="no" data-i18n="t14"><strong>iPhone, iPad, Apple TV en Safari</strong></li>
+        <li class="no" data-i18n="t14"><strong>iPhone, iPad, Apple TV en Safari:</strong> nog niet. Apple gebruikt FairPlay in plaats van Widevine. Op een Mac werkt Chrome wel.</li>
       </ul>
     </section>
 
@@ -403,7 +403,7 @@ const EN = {
 "t11": "<b>1</b>Can your device play it?",
 "t12": "NLZiet uses <strong>Widevine</strong> protection; your device has to support it.",
 "t13": "<strong>Android TV / Google TV</strong> and <strong>Chrome, Edge or Firefox</strong> (over https)",
-"t14": "<strong>iPhone, iPad, Apple TV and Safari</strong>",
+"t14": "<strong>iPhone, iPad, Apple TV and Safari:</strong> not yet. Apple uses FairPlay instead of Widevine. On a Mac, Chrome does work.",
 "t16": "<b>2</b>Is this server address right?",
 "t17": "This is the address you will enter in your app. Your TV or phone has to be able to reach it.",
 "t18": "Save",
