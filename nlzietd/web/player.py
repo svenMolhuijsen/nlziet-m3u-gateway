@@ -123,7 +123,7 @@ let recovering = false;
 async function explainFailure(detail) {
   try {
     const session = (await (await fetch(origin + '/api/status')).json()).session || {};
-    if (session.authenticated === false) {
+    if (session.paired === false) {
       if (!recovering && !pairingPromise) {
         recovering = true;
         waitForPairing().then((ok) => {
@@ -243,7 +243,7 @@ async function runPairing() {
       // Tokens were saved and the session cache invalidated before the state
       // changed, so this read is confirmation rather than hope.
       const session = await sessionState().catch(() => ({}));
-      if (session.authenticated) {
+      if (session.paired) {
         hidePairing();
         return true;
       }
@@ -279,7 +279,7 @@ async function boot() {
     return;
   }
   try {
-    if (!(await sessionState()).authenticated) {
+    if (!(await sessionState()).paired) {
       // Not being logged in is a state, not an error: a fresh install looks
       // exactly like this, and the page can get out of it by itself.
       if (!await waitForPairing()) return;

@@ -98,4 +98,11 @@ class SessionService:
             # Whether the daemon can renew silently. False means a new pairing
             # is needed; the page will offer one by itself.
             "can_relogin": can_relogin,
+            # The question callers actually ask: is there a session to use?
+            # True while the access token is good *or* can be renewed
+            # silently. An access token lives about an hour and is renewed
+            # only when something needs it, so after a quiet hour
+            # `authenticated` is false while everything still works - and
+            # showing the pairing screen then would be wrong.
+            "paired": left > self._skew or can_relogin,
         }

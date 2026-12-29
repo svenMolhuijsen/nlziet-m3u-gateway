@@ -194,7 +194,7 @@ def sync_once(app: "App") -> None:
     guide twice a day, later days daily), so an hourly pass that finds
     nothing due costs NLZiet nothing.
     """
-    if not app.session.status().get("authenticated"):
+    if not app.session.status().get("paired"):
         return
     if app.vod is not None:
         try:
@@ -238,7 +238,7 @@ def main(argv: list[str] | None = None) -> int:
     state = app.session.status()
     print(
         f"nlzietd on http://{settings.host}:{settings.port}  "
-        f"auth={'yes' if state.get('authenticated') else 'no'}  "
+        f"paired={'yes' if state.get('paired') else 'no'}  "
         f"state={settings.state_dir}",
         flush=True,
     )

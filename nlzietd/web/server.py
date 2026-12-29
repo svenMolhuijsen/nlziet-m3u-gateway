@@ -318,7 +318,7 @@ def build_router(
 
     def m3u(request, _match):
         base = f"{request.scheme}://{request.host}"
-        if pairing is not None and not session.status().get("authenticated"):
+        if pairing is not None and not session.status().get("paired"):
             # An M3U player can show a channel name, a logo and a stream, so
             # when there is no session the playlist becomes the pairing screen:
             # opening it mints a code, the name carries it, the logo is its QR,

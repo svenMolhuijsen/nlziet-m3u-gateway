@@ -124,6 +124,21 @@ class SessionTests(unittest.TestCase):
         self.assertFalse(bare.status()["can_relogin"])
         self.assertFalse(bare.status()["authenticated"])
 
+    def test_paired_survives_an_expired_access_token_with_a_refresh_token(self):
+        # The regression: after a quiet hour the access token is dead but the
+        # session renews on the next call. Pages, the playlist and the sync
+        # ask "is there a session?", and the answer then is yes.
+        self.store.tokens = Tokens("old", "id", "refresh", int(self.clock()) - 3600)
+        status = self.session.status()
+        self.assertFalse(status["authenticated"])
+        self.assertTrue(status["paired"])
+
+        self.store.tokens = Tokens("old", "id", None, int(self.clock()) - 3600)
+        self.assertFalse(self.session.status()["paired"])  # nothing to renew with
+
+        self.store.tokens = Tokens("live", "id", None, int(self.clock()) + 3600)
+        self.assertTrue(self.session.status()["paired"])
+
     def test_status_counts_a_fresh_token_as_authenticated(self):
         self.store.tokens = Tokens("live", "id", None, int(self.clock()) + 3600)
         status = self.session.status()

@@ -223,7 +223,7 @@ class PairRoutesTests(unittest.TestCase):
             self.authenticated = authenticated
 
         def status(self):
-            return {"authenticated": self.authenticated}
+            return {"authenticated": self.authenticated, "paired": self.authenticated}
 
     class Catalogue:
         def channels(self):
