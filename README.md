@@ -1,3 +1,5 @@
+![TVtolk: NLZiet als tv in je eigen IPTV-gids](docs/banner.jpg)
+
 # TVtolk
 
 [![CI](https://github.com/svenMolhuijsen/tvtolk/actions/workflows/ci.yml/badge.svg)](https://github.com/svenMolhuijsen/tvtolk/actions/workflows/ci.yml)
