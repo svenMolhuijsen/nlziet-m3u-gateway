@@ -144,6 +144,24 @@ PLAYER_PAGE = """<!doctype html>
   #qrbox img { width: 240px; height: 240px; }
   .qr small { color: var(--faint); font-size: .78rem; }
   #pairlink { color: var(--faint); font-size: .78rem; word-break: break-all; }
+  /* -- connect your apps ------------------------------------------------ */
+  .links { margin-top: 1.5rem; }
+  .links h3 { margin: 0 0 .25rem; font-size: 1rem; }
+  .links > p { margin: 0 0 .9rem; color: var(--muted); font-size: .88rem; }
+  .linkgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+  @media (max-width: 1200px) { .linkgrid { grid-template-columns: 1fr; } }
+  .linkcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .85rem .95rem;
+              display: grid; gap: .45rem; min-width: 0; }
+  .linkcard b { font-size: .9rem; }
+  .linkcard span { color: var(--faint); font-size: .78rem; }
+  .copyrow { display: flex; gap: .4rem; min-width: 0; }
+  .copyrow code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                  background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+                  padding: .45rem .55rem; font: .8rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); }
+  .copyrow button { border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+                    font: 600 .8rem inherit; padding: 0 .7rem; cursor: pointer; }
+  .copyrow button.done { color: var(--ok); }
+  .links .more { display: inline-block; margin-top: .8rem; font-size: .85rem; }
   body.pairing main > .stage, body.pairing main > aside { display: none; }
 </style>
 </head>
@@ -152,7 +170,7 @@ PLAYER_PAGE = """<!doctype html>
   <div class="brand"><span class="mark">N</span>NLZiet <small>via nlzietd</small></div>
   <div class="spacer"></div>
   <span class="pill" id="sessionpill"><span class="dot" id="sessiondot"></span><span id="sessiontext">verbinden…</span></span>
-  <nav><a href="/setup">Apps &amp; links</a></nav>
+  <nav><a href="/setup">Alle apps</a></nav>
 </header>
 <main>
   <section id="pairing" hidden>
@@ -192,6 +210,29 @@ PLAYER_PAGE = """<!doctype html>
       </div>
     </div>
     <p id="status">laden…</p>
+
+    <section class="links" aria-label="Koppel je apps">
+      <h3>Kijk in je eigen app</h3>
+      <p>In IPTVnator geeft één Xtream-login alles: live tv, films, series en de gids. In OpenTV gebruik je de M3U voor live en Xtream voor films en series.</p>
+      <div class="linkgrid">
+        <div class="linkcard">
+          <b>Xtream-login</b>
+          <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream">Kopieer</button></div>
+          <span>gebruikersnaam en wachtwoord: wat je wilt, bijv. nlziet / nlziet</span>
+        </div>
+        <div class="linkcard">
+          <b>Playlist (M3U)</b>
+          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u">Kopieer</button></div>
+          <span>live tv met Widevine-regels, voor Kodi, OpenTV, OTT Navigator</span>
+        </div>
+        <div class="linkcard">
+          <b>Gids (XMLTV)</b>
+          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg">Kopieer</button></div>
+          <span>vandaag tot in de nacht, voor alle 38 zenders</span>
+        </div>
+      </div>
+      <a class="more" href="/setup">Welke apps werken, en hoe stel je ze in →</a>
+    </section>
   </div>
 
   <aside>
@@ -589,6 +630,23 @@ async function start() {
       say(await explainFailure(err), true);
     }
   }
+}
+
+// -- connect your apps ------------------------------------------------------
+// Built from location.origin, like everything else on the page, so the links
+// are right on localhost, a LAN address and a tailnet name alike.
+const LINKS = { xtream: origin, m3u: origin + '/playlist.m3u', epg: origin + '/epg.xml' };
+for (const el of document.querySelectorAll('[data-link]')) el.textContent = LINKS[el.dataset.link];
+for (const button of document.querySelectorAll('[data-copy]')) {
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(LINKS[button.dataset.copy]);
+      button.textContent = 'Gekopieerd'; button.classList.add('done');
+      setTimeout(() => { button.textContent = 'Kopieer'; button.classList.remove('done'); }, 1500);
+    } catch (err) {
+      button.textContent = 'Selecteer zelf';
+    }
+  });
 }
 
 // Everything above is a declaration; this is the one entry point, so no `let`
