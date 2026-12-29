@@ -98,6 +98,7 @@ The TV case has two halves, and they need different things:
 | **Kodi for Android TV** | yes | **yes**, with the default playlist |
 | **OTT Navigator** | yes | **yes**, with `?android=1` + hardware codecs |
 | **Prysm** | yes | yes, with `?android=1` (or a manual licence URL) |
+| **OpenTV** | yes | **yes**, with the default playlist; films/series via the Xtream login |
 | TiviMate, IPTV Smarters Pro, Perfect Player, Televizo, XCIPTV, VLC for Android | yes | **no** |
 
 **Kodi for Android TV** is the safest bet: it reads our M3U unchanged. Install
@@ -130,8 +131,17 @@ Two honest limitations:
   have no Widevine at all, and nothing will play. L3 works but NLZiet may cap
   quality. There is no LG webOS or Samsung Tizen build of these DRM players —
   use a box or stick.
-- The M3U carries names, logos and groups but **no XMLTV guide**. You get a
-  channel list, not a programme grid.
+- The guide is at `<base>/epg.xml` (XMLTV, today into the night); the M3U
+  header points at it, so most apps find it on their own.
+
+### Films and series
+
+Add a second source in the app, type **Xtream**: server `<base>` (the same
+address as the M3U, without `/playlist.m3u`), username and password anything
+(e.g. `nlziet` / `nlziet`). You get NLZiet's films, series and programmes with
+posters, seasons and episodes. **OpenTV** plays them on Android TV; in a
+browser, IPTVnator does. Details in
+[README.md](README.md#films-and-series-the-xtream-login).
 
 The apps that cannot do Widevine are still useful: they all play the pairing
 channel, so you can scan the QR and log in from the sofa with whatever is
