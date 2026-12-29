@@ -140,6 +140,20 @@ PLAYER_PAGE = """<!doctype html>
   aside .search { border-top: 1px solid var(--line); }
   aside { max-height: none; }
   aside #channels { max-height: 52vh; }
+  .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin: .4rem 0 .2rem; }
+  @media (max-width: 1100px) { .options { grid-template-columns: 1fr; } }
+  .option { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: .95rem;
+            display: grid; gap: .5rem; align-content: start; min-width: 0; }
+  .option.recommended { border-color: #6b3a24; background: linear-gradient(180deg, rgba(255,106,61,.09), var(--panel-2));
+                        box-shadow: 0 0 0 1px rgba(255,106,61,.15); }
+  .option p { margin: 0; color: var(--muted); font-size: .88rem; }
+  .option > span { color: var(--faint); font-size: .76rem; margin-top: -.2rem; }
+  .opthead { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .badge { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: .2rem .5rem;
+           border-radius: 999px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1a0d06; }
+  .badge.quiet { background: var(--panel); color: var(--faint); border: 1px solid var(--line); }
+  .mini { margin: .1rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: .84rem; display: grid; gap: .2rem; }
+  .option .copyrow code { background: var(--panel); }
   /* -- pairing card ------------------------------------------------------- */
   /* Read from a sofa: big code, big QR, three short steps. */
   #pairing { grid-column: 1 / -1; display: grid; place-items: center; padding: 2rem 0 3rem; }
@@ -259,7 +273,7 @@ PLAYER_PAGE = """<!doctype html>
   <div class="guide">
     <section class="hello">
       <h2>Gelukt, NLZiet is gekoppeld</h2>
-      <p>Rechts speelt een voorbeeld zonder geluid. Hieronder zet je in vier stappen je eigen tv-app of speler op.</p>
+      <p>Rechts speelt een voorbeeld zonder geluid. Hieronder zet je in drie stappen je eigen tv-app of speler op.</p>
     </section>
 
     <section class="step">
@@ -284,19 +298,41 @@ PLAYER_PAGE = """<!doctype html>
       <p id="addrnote" class="tip"></p>
       <p class="tip"><strong>Gebruik je Tailscale?</strong> Vul dan je Tailscale-adres in, bijvoorbeeld <code>https://nlziet.jouw-netwerk.ts.net</code>. Dat werkt overal waar Tailscale aanstaat, en het is meteen https.</p>
       <p class="tip"><strong>Waarom https?</strong> Kijken in de browser kan alleen via een https-adres (of op de server zelf via <code>localhost</code>). Tv-apps zoals OpenTV en Kodi werken ook met een gewoon http-adres.</p>
+      <details class="advanced">
+        <summary>Geen Tailscale? Andere mogelijkheden</summary>
+        <ul class="checks">
+          <li class="yes"><strong>Alleen tv kijken, thuis:</strong> het thuisnetwerk-adres is genoeg, bijvoorbeeld <code>http://192.168.1.20:8099</code>. Geef de server een vast IP in je router, anders klopt het adres na een herstart niet meer.</li>
+          <li class="yes"><strong>Een andere VPN</strong> (ZeroTier, NetBird, Headscale of je eigen WireGuard): werkt ook buiten de deur. Https krijg je daar niet altijd vanzelf.</li>
+          <li class="yes"><strong>Eigen domein met een reverse proxy</strong> (Caddy of Traefik met Let’s Encrypt): een https-adres zoals <code>https://tv.thuis.jouwdomein.nl</code>, bereikbaar binnen je netwerk of VPN.</li>
+          <li class="no"><strong>Niet doen: openzetten op internet</strong> (port forwarding, Cloudflare Tunnel). Dan staat je NLZiet-account voor iedereen open, en delen buiten je huishouden mag niet volgens NLZiet.</li>
+        </ul>
+        <p class="tip">Pas het adres hierboven aan als je de pagina via <code>localhost</code> of een ander adres opende dan je apps gebruiken, als je later Tailscale of een eigen domein instelt, of als het IP-adres van de server is veranderd.</p>
+      </details>
     </section>
 
     <section class="step links" aria-label="Kijken in je eigen app">
       <h3><b>3</b>Zet je app op</h3>
-      <ol class="easy">
-        <li><b>1</b><div><strong>Installeer een app.</strong> Op een Android/Google TV: <em>OpenTV</em> uit de Play Store. Op de computer: <em>IPTVnator</em> (zet bij instellingen de speler op ‘HTML5 Player’).</div></li>
-        <li><b>2</b><div><strong>Kies in de app ‘bron toevoegen’ en dan ‘Xtream’.</strong> Dat is gewoon een soort inlog.</div></li>
-        <li><b>3</b><div><strong>Vul in:</strong> bij server het adres hieronder, en <span id="loginhint">bij gebruikersnaam en wachtwoord allebei <code>nlziet</code></span>. Zenders, films en series verschijnen vanzelf.</div></li>
-      </ol>
-      <div class="linkcard hero">
-        <b>Serveradres</b>
-        <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream">Kopieer</button></div>
-        <span id="logincard">gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)</span>
+      <p><strong>Installeer een app.</strong> Op een Android/Google TV: <em>OpenTV</em> uit de Play Store. Op de computer: <em>IPTVnator</em> (zet bij instellingen de speler op ‘HTML5 Player’). Kies daarna in de app ‘bron toevoegen’ en een van deze twee:</p>
+      <div class="options">
+        <div class="option recommended">
+          <div class="opthead"><b>Xtream-inlog</b><span class="badge">aanbevolen</span></div>
+          <p>Eén inlog voor alles: <strong>live tv, films, series en de gids</strong>, met posters en afleveringen.</p>
+          <div class="copyrow"><code data-link="xtream"></code><button data-copy="xtream">Kopieer</button></div>
+          <span id="logincard">gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)</span>
+          <ol class="mini">
+            <li>Kies ‘Xtream’ of ‘Xtream Codes’.</li>
+            <li>Server: het adres hierboven.</li>
+            <li id="loginhint">Gebruikersnaam en wachtwoord: allebei <code>nlziet</code>.</li>
+          </ol>
+        </div>
+        <div class="option">
+          <div class="opthead"><b>Playlist (M3U)</b><span class="badge quiet">alternatief</span></div>
+          <p>Alleen <strong>live tv</strong>, met de gids als tweede link. Kies dit als je app geen Xtream kent, of als live tv via Xtream niet afspeelt (OpenTV bijvoorbeeld). Je kunt het ook náást Xtream gebruiken.</p>
+          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u">Kopieer</button></div>
+          <span>playlist voor Kodi, OpenTV en OTT Navigator</span>
+          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg">Kopieer</button></div>
+          <span>gids (XMLTV): vandaag tot in de nacht</span>
+        </div>
       </div>
       <details class="settings" id="loginsettings">
         <summary>Inlog instellen of wijzigen</summary>
@@ -312,23 +348,6 @@ PLAYER_PAGE = """<!doctype html>
           <p class="tip">Na het wijzigen moet je het nieuwe wachtwoord ook in je apps invullen. Zonder ingestelde inlog werkt elke naam en elk wachtwoord.</p>
         </form>
       </details>
-    </section>
-
-    <section class="step">
-      <h3><b>4</b>Xtream of playlist?</h3>
-      <p>De Xtream-inlog bevat in principe alles: live tv, films, series en de gids. In de praktijk spelen sommige apps live tv toch alleen via de <strong>playlist (M3U)</strong> af, OpenTV bijvoorbeeld. Werkt live tv niet, voeg dan ook de playlist en de gids hieronder toe. Films en series blijven gewoon via de inlog gaan.</p>
-      <div class="linkgrid">
-        <div class="linkcard">
-          <b>Playlist (M3U)</b>
-          <div class="copyrow"><code data-link="m3u"></code><button data-copy="m3u">Kopieer</button></div>
-          <span>live tv, voor Kodi, OpenTV en OTT Navigator</span>
-        </div>
-        <div class="linkcard">
-          <b>Gids (XMLTV)</b>
-          <div class="copyrow"><code data-link="epg"></code><button data-copy="epg">Kopieer</button></div>
-          <span>vandaag tot in de nacht, voor alle zenders</span>
-        </div>
-      </div>
       <a class="more" href="/setup">Welke apps werken, en waarom →</a>
     </section>
   </div>
@@ -817,12 +836,12 @@ function paintLogin(view) {
   document.getElementById('currentrow').hidden = !view.protected;
   document.getElementById('loginclear').hidden = !view.protected;
   if (view.protected) {
-    hint.innerHTML = 'bij gebruikersnaam <code></code> en het wachtwoord dat je hebt ingesteld';
+    hint.innerHTML = 'Gebruikersnaam <code></code> en het wachtwoord dat je hebt ingesteld.';
     hint.querySelector('code').textContent = view.username;
     card.textContent = 'gebruikersnaam: ' + view.username + ' · wachtwoord: het wachtwoord dat je hebt ingesteld';
     loginForm.username.value = view.username;
   } else {
-    hint.innerHTML = 'bij gebruikersnaam en wachtwoord allebei <code>nlziet</code>';
+    hint.innerHTML = 'Gebruikersnaam en wachtwoord: allebei <code>nlziet</code>.';
     card.textContent = 'gebruikersnaam: nlziet · wachtwoord: nlziet (het maakt niet uit wat je invult)';
   }
 }
