@@ -379,6 +379,24 @@ class XtreamTests(unittest.TestCase):
         self.assertEqual(vod.live_channel(rows[0]["stream_id"]), "npo1")
         self.assertEqual(rows[0]["category_id"], cats[0]["category_id"])
 
+    def test_opentv_live_id_carries_the_licence(self):
+        from nlzietd.domain.models import Channel
+
+        vod = service()
+        channels = [Channel("npo1", "npo1", "NPO 1", 1, "", True)]
+        row = xtream.handle(vod, {"action": ["get_live_streams"]}, self.BASE,
+                            "iptv.example", "https", "OpenTV/0.17.5", channels=channels)[0]
+        # OpenTV appends ".<format>" itself; that must land in a spare field.
+        address = f"/live/u/p/{row['stream_id']}.m3u8"
+        path, _, rest = address.partition("|")
+        self.assertTrue(path.endswith(".mpd"))
+        fields = dict(part.split("=", 1) for part in rest.split("&"))
+        self.assertEqual(fields["opentv-license-type"], "com.widevine.alpha")
+        self.assertEqual(urllib.parse.unquote(fields["opentv-license-key"]),
+                         f"{self.BASE}/licence/npo1")
+        self.assertEqual(fields["opentv-ext"], ".m3u8")
+        self.assertEqual(vod.live_channel(xtream._int(row["stream_id"])), "npo1")
+
     def test_vod_streams_plain_extension_for_other_players(self):
         rows = self.call(action="get_vod_streams")
         self.assertEqual({r["container_extension"] for r in rows}, {"mpd"})

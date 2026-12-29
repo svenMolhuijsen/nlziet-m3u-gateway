@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import base64
 import datetime
+import re
 import time
 import urllib.parse
 
@@ -47,6 +48,21 @@ def wants_licence_in_extension(user_agent: str) -> bool:
 
 def licence_url(base: str, num: int) -> str:
     return f"{base}/vod/licence/{num}"
+
+
+def live_stream_id(base: str, num: int, channel_id: str, user_agent: str):
+    """The live `stream_id`, which for OpenTV also carries the licence.
+
+    OpenTV builds a live address as `/live/<user>/<pass>/<stream_id>.<fmt>`,
+    with the format (m3u8/ts) from its own settings, and reads it as a string.
+    So for OpenTV the id becomes `<num>.mpd|opentv-license-...&opentv-ext=`:
+    the address then ends in `.mpd|...`, and the `.m3u8` OpenTV appends lands
+    in the harmless `opentv-ext` field (which OpenTV sends as a header).
+    """
+    if not wants_licence_in_extension(user_agent):
+        return num
+    key = urllib.parse.quote(f"{base}/licence/{channel_id}", safe="")
+    return f"{num}.mpd|{OPENTV_LICENCE_TYPE}={WIDEVINE}&{OPENTV_LICENCE_KEY}={key}&opentv-ext="
 
 
 def extension(base: str, num: int, user_agent: str) -> str:
@@ -165,10 +181,9 @@ def account(username: str, password: str, host: str, scheme: str) -> dict:
 
 
 def _int(value: str | None) -> int | None:
-    try:
-        return int(value) if value not in (None, "") else None
-    except ValueError:
-        return None
+    # Leading digits only: OpenTV's live ids look like `4683.mpd|...`.
+    digits = re.match(r"\d+", value or "")
+    return int(digits.group()) if digits else None
 
 
 def handle(
@@ -213,7 +228,7 @@ def handle(
                 "num": ch.number or i,
                 "name": ch.name,
                 "stream_type": "live",
-                "stream_id": vod.live_num(ch.id),
+                "stream_id": live_stream_id(base, vod.live_num(ch.id), ch.id, user_agent),
                 "stream_icon": ch.logo,
                 # Matches the channel ids in /xmltv.php, so the guide lines up.
                 "epg_channel_id": ch.id,
