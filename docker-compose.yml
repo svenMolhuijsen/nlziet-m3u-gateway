@@ -7,20 +7,20 @@
 #
 # If 8099/8443 are already taken on the host (for example because the daemon
 # also runs natively), set the host ports without editing this file:
-#   NLZIETD_HTTP_PORT=18099 NLZIETD_HTTPS_PORT=18443 docker compose up -d
+#   TVTOLK_HTTP_PORT=18099 TVTOLK_HTTPS_PORT=18443 docker compose up -d
 services:
-  nlzietd:
+  tvtolk:
     build: .
-    image: nlziet-local-gateway:local
-    container_name: nlziet-local-gateway
+    image: tvtolk:local
+    container_name: tvtolk
     ports:
-      - "${NLZIETD_HTTP_PORT:-8099}:8099"
-      - "${NLZIETD_HTTPS_PORT:-8443}:8443"
+      - "${TVTOLK_HTTP_PORT:-8099}:8099"
+      - "${TVTOLK_HTTPS_PORT:-8443}:8443"
     environment:
-      NLZIETD_STATE: /state
-      # NLZIETD_TLS_CERT: /state/tls/live.crt
-      # NLZIETD_TLS_KEY: /state/tls/live.key
-      # NLZIETD_FFMPEG is not needed: ffmpeg is in the image.
+      TVTOLK_STATE: /state
+      # TVTOLK_TLS_CERT: /state/tls/live.crt
+      # TVTOLK_TLS_KEY: /state/tls/live.key
+      # TVTOLK_FFMPEG is not needed: ffmpeg is in the image.
     volumes:
       - state:/state
     restart: unless-stopped

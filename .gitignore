@@ -1,5 +1,5 @@
 # Token state and captured debug material never belong in a repository.
-nlzietd/state/
+tvtolk/state/
 
 __pycache__/
 *.py[cod]

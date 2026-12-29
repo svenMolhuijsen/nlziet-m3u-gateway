@@ -1,4 +1,4 @@
-# nlziet-local-gateway
+# TVtolk
 #
 # The daemon has no third-party Python packages: it is standard library only.
 # ffmpeg is the one exception to "nothing to install", and it is optional at
@@ -14,28 +14,28 @@ RUN apt-get update \
 # The token store and the catalogue cache must outlive the container. Creating
 # /state before VOLUME also makes Docker initialise a named volume with the
 # right ownership, so a non-root process can write tokens.json.
-RUN groupadd --gid 10001 nlzietd \
- && useradd --uid 10001 --gid nlzietd --no-create-home nlzietd \
+RUN groupadd --gid 10001 tvtolk \
+ && useradd --uid 10001 --gid tvtolk --no-create-home tvtolk \
  && mkdir -p /state \
- && chown nlzietd:nlzietd /state
+ && chown tvtolk:tvtolk /state
 
 WORKDIR /app
-COPY nlzietd/ ./nlzietd/
+COPY tvtolk/ ./tvtolk/
 COPY README.md ./
 
-ENV NLZIETD_STATE=/state \
-    NLZIETD_HOST=0.0.0.0 \
+ENV TVTOLK_STATE=/state \
+    TVTOLK_HOST=0.0.0.0 \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
 VOLUME /state
 EXPOSE 8099 8443
 
-USER nlzietd
+USER tvtolk
 
 # /healthz needs no session and no upstream, so this checks the process itself
 # rather than whether the NLZiet account is currently reachable.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8099/healthz', timeout=3)" || exit 1
 
-ENTRYPOINT ["python", "-m", "nlzietd"]
+ENTRYPOINT ["python", "-m", "tvtolk"]

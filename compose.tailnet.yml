@@ -1,4 +1,4 @@
-# Run nlzietd as its own node on a tailnet.
+# Run tvtolk as its own node on a tailnet.
 #
 # Unlike docker-compose.yml, this stack publishes NO ports on the host: the
 # gateway lives in the tailscale container's network namespace and is reachable
@@ -26,7 +26,7 @@
 # Serve terminates TLS with a certificate Tailscale provisions and renews for
 # the node's MagicDNS name, so browsers get a secure context (EME/Widevine)
 # without any cert files in the daemon. Serve preserves the original Host
-# header and sets x-forwarded-proto: https, which is what nlzietd uses to build
+# header and sets x-forwarded-proto: https, which is what tvtolk uses to build
 # its URLs.
 services:
   tailscale:
@@ -52,7 +52,7 @@ services:
       TS_USERSPACE: "true"
       # Port the wrapper publishes with Serve; must match the daemon's http
       # port below. Override both together if you change it.
-      NLZIETD_PORT: ${NLZIETD_PORT:-8099}
+      TVTOLK_PORT: ${TVTOLK_PORT:-8099}
     volumes:
       - ts-state:/var/lib/tailscale
       - ./tailscale-serve.sh:/opt/nlziet/tailscale-serve.sh:ro
@@ -60,19 +60,19 @@ services:
     # a crash. Needs Docker Desktop set to start at login (General settings).
     restart: always
 
-  nlzietd:
+  tvtolk:
     build: .
-    image: nlziet-local-gateway:local
+    image: tvtolk:local
     # One network namespace for both containers. No ports: nothing listens on
-    # the LAN. NLZIETD_HOST binds the plain http listener to loopback, where
+    # the LAN. TVTOLK_HOST binds the plain http listener to loopback, where
     # tailscaled (and Tailscale Serve) can reach it.
     network_mode: service:tailscale
     depends_on:
       - tailscale
     environment:
-      NLZIETD_HOST: 127.0.0.1
-      NLZIETD_PORT: ${NLZIETD_PORT:-8099}
-      NLZIETD_STATE: /state
+      TVTOLK_HOST: 127.0.0.1
+      TVTOLK_PORT: ${TVTOLK_PORT:-8099}
+      TVTOLK_STATE: /state
     volumes:
       - state:/state
     restart: always

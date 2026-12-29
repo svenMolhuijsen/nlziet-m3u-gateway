@@ -1,6 +1,6 @@
 # Quick start
 
-Five ways to run `nlziet-local-gateway`. They are independent — pick the one that
+Five ways to run TVtolk. They are independent — pick the one that
 fits the machine you have. Device pairing is the only way in: scan a QR code
 once, and no NLZiet password is ever stored. Nothing decrypts anything, and no
 option puts the daemon on the public internet.
@@ -32,7 +32,7 @@ with plain http. So:
 
 ### Three ways to get https — and where the TLS variables fit
 
-`NLZIETD_TLS_CERT` and `NLZIETD_TLS_KEY` are just **paths to two PEM files**
+`TVTOLK_TLS_CERT` and `TVTOLK_TLS_KEY` are just **paths to two PEM files**
 (a certificate chain and its private key). Setting both enables the daemon's
 own https listener on port 8443. Without them it is plain http only. They are
 optional, not Tailscale-specific, and nothing else in the project reads them.
@@ -40,8 +40,8 @@ optional, not Tailscale-specific, and nothing else in the project reads them.
 | how | who terminates TLS | TLS variables? | renewal |
 | --- | --- | --- | --- |
 | **Tailscale Serve** (sections 2, 4A and 5) | Tailscale, with a certificate for the `*.ts.net` name | **no** | automatic |
-| your own certificate (section 1) | nlzietd on 8443 | **yes** | up to you |
-| `tailscale cert` + own listener (section 4B) | nlzietd on 8443 | **yes** | re-run every 90 days |
+| your own certificate (section 1) | TVtolk on 8443 | **yes** | up to you |
+| `tailscale cert` + own listener (section 4B) | TVtolk on 8443 | **yes** | re-run every 90 days |
 
 So `tailscale cert` *produces* those two files, and the variables *consume*
 them. With Tailscale Serve the daemon stays on plain http 8099 and Tailscale
@@ -61,11 +61,11 @@ at `id.nlziet.nl/device` and confirm. The daemon notices by itself.
 Alternatively pair from a terminal:
 
 ```
-python -m nlzietd login                              # Python installs
-docker compose exec nlzietd python -m nlzietd login  # Docker installs
+python -m tvtolk login                              # Python installs
+docker compose exec tvtolk python -m tvtolk login  # Docker installs
 ```
 
-The session is saved in `nlzietd/state/tokens.json` (Python) or the `state`
+The session is saved in `tvtolk/state/tokens.json` (Python) or the `state`
 volume (Docker). It renews itself with a refresh token; back that file/volume
 up. **Do not share it** — it is a bearer token for your account.
 
@@ -168,10 +168,10 @@ docker compose logs -f
 | health check | `http://localhost:8099/healthz` |
 
 - If `8099`/`8443` are taken on the host, set the host ports without editing
-  anything: `NLZIETD_HTTP_PORT=18099 NLZIETD_HTTPS_PORT=18443 docker compose up -d`.
+  anything: `TVTOLK_HTTP_PORT=18099 TVTOLK_HTTPS_PORT=18443 docker compose up -d`.
 - For **browsers on other machines**, plain http is not enough. Either use a
-  certificate you own (mount it into `/state/tls`, set `NLZIETD_TLS_CERT` and
-  `NLZIETD_TLS_KEY`, and browse to port 8443), or take section 2 — Tailscale
+  certificate you own (mount it into `/state/tls`, set `TVTOLK_TLS_CERT` and
+  `TVTOLK_TLS_KEY`, and browse to port 8443), or take section 2 — Tailscale
   gives you a trusted certificate with no files to renew.
 - `docker compose down` keeps the token volume; `down -v` deletes it and you
   have to pair again.
@@ -233,11 +233,11 @@ Requires Python 3.12+. The daemon has **no third-party Python packages**.
 ffmpeg is optional: with it the pairing entry is a video channel; without it
 the same entry falls back to the QR image (the code is still in the channel
 name). Install it (`winget install Gyan.FFmpeg` on Windows) or point
-`NLZIETD_FFMPEG` at the executable.
+`TVTOLK_FFMPEG` at the executable.
 
 ```
-python -m nlzietd login     # once; or start unpaired and use the playlist
-python -m nlzietd
+python -m tvtolk login     # once; or start unpaired and use the playlist
+python -m tvtolk
 ```
 
 | what | URL |
@@ -246,10 +246,10 @@ python -m nlzietd
 | browser on this machine | `http://localhost:8099/` |
 | Kodi on the LAN | `http://<lan-host>:8099/playlist.m3u` |
 
-- `NLZIETD_PORT`, `NLZIETD_TLS_PORT` and `NLZIETD_STATE` change the ports and
+- `TVTOLK_PORT`, `TVTOLK_TLS_PORT` and `TVTOLK_STATE` change the ports and
   state directory.
 - For browsers on other machines, supply your own certificate:
-  `set NLZIETD_TLS_CERT=...\live.crt` and `set NLZIETD_TLS_KEY=...\live.key`,
+  `set TVTOLK_TLS_CERT=...\live.crt` and `set TVTOLK_TLS_KEY=...\live.key`,
   then browse to `https://<host>:8443/`. Kodi keeps using plain http.
 - Running unattended: see the Scheduled Task wrapper in [README.md](README.md).
 
@@ -261,7 +261,7 @@ Two options, both on a machine that already runs the Tailscale client.
 terminate TLS and proxy to the daemon's plain http port:
 
 ```
-python -m nlzietd
+python -m tvtolk
 tailscale serve --bg 8099
 ```
 
@@ -275,9 +275,9 @@ for the machine's MagicDNS name, then point the daemon at it:
 
 ```
 tailscale cert --cert-file state/tls/live.crt --key-file state/tls/live.key <machine>.<tailnet>.ts.net
-set NLZIETD_TLS_CERT=state\tls\live.crt
-set NLZIETD_TLS_KEY=state\tls\live.key
-python -m nlzietd
+set TVTOLK_TLS_CERT=state\tls\live.crt
+set TVTOLK_TLS_KEY=state\tls\live.key
+python -m tvtolk
 ```
 
 Browsers use `https://<machine>.<tailnet>.ts.net:8443/`; Kodi uses http on
@@ -285,21 +285,21 @@ Browsers use `https://<machine>.<tailnet>.ts.net:8443/`; Kodi uses http on
 
 ## 5. Linux systemd user service (always on)
 
-For a Linux box that stays on — no Docker, no image to rebuild. nlzietd is
+For a Linux box that stays on — no Docker, no image to rebuild. TVtolk is
 standard-library Python, so it runs directly; ffmpeg is optional (only the
 pairing video channel needs it).
 
 ```
-# Clone this repository into ~/nlzietd first (use its clone URL), then:
-mkdir -p ~/.config/systemd/user ~/.local/state/nlzietd
-cp ~/nlzietd/deploy/nlzietd.service ~/.config/systemd/user/nlzietd.service
+# Clone this repository into ~/tvtolk first (use its clone URL), then:
+mkdir -p ~/.config/systemd/user ~/.local/state/tvtolk
+cp ~/tvtolk/deploy/tvtolk.service ~/.config/systemd/user/tvtolk.service
 systemctl --user daemon-reload
-systemctl --user enable --now nlzietd.service
+systemctl --user enable --now tvtolk.service
 sudo loginctl enable-linger "$USER"     # start at boot without logging in
 ```
 
-`deploy/nlzietd.service` runs `/usr/bin/python3 -m nlzietd` from `~/nlzietd`,
-keeps tokens in `~/.local/state/nlzietd` (outside the clone, so `git pull` is
+`deploy/tvtolk.service` runs `/usr/bin/python3 -m tvtolk` from `~/tvtolk`,
+keeps tokens in `~/.local/state/tvtolk` (outside the clone, so `git pull` is
 safe) and restarts on failure.
 
 Add Tailscale Serve on the host for browsers:
@@ -323,9 +323,9 @@ other out.
 Update and watch:
 
 ```
-cd ~/nlzietd && git pull && systemctl --user restart nlzietd
-systemctl --user status nlzietd
-journalctl --user -u nlzietd -f
+cd ~/tvtolk && git pull && systemctl --user restart tvtolk
+systemctl --user status tvtolk
+journalctl --user -u tvtolk -f
 ```
 
 ### A stable name: Tailscale Services
@@ -371,9 +371,9 @@ from the LAN), not Funnel: nothing is public.
 
 ```
 curl http://localhost:8099/healthz
-python -m nlzietd.tools.m3u_player --list
-python -m nlzietd.tools.m3u_player --check
-python -m unittest discover -s nlzietd/tests -t .
+python -m tvtolk.tools.m3u_player --list
+python -m tvtolk.tools.m3u_player --check
+python -m unittest discover -s tvtolk/tests -t .
 ```
 
 `--list` shows the parsed channels, `--check` fetches every URL in the
@@ -387,8 +387,8 @@ you need for a Widevine channel).
 | `Shaka Error 6020` in a browser | no secure context — use https or `http://localhost` (sections 2 or 4, or your own certificate) |
 | VLC plays the pairing channel but no TV channels | VLC has no Widevine CDM; use Kodi (`inputstream.adaptive`) or Chrome/Edge |
 | playlist keeps showing one pairing channel | no session yet — scan the QR and confirm at `id.nlziet.nl/device` |
-| pairing entry is an image, not a video | ffmpeg missing — install it or set `NLZIETD_FFMPEG`; the code is still in the channel name |
-| `8099` already in use | `NLZIETD_PORT` (Python) or `NLZIETD_HTTP_PORT` (Docker) |
+| pairing entry is an image, not a video | ffmpeg missing — install it or set `TVTOLK_FFMPEG`; the code is still in the channel name |
+| `8099` already in use | `TVTOLK_PORT` (Python) or `TVTOLK_HTTP_PORT` (Docker) |
 | container cannot write tokens | the `/state` bind mount must be writable by uid 10001 |
 | Tailscale node stuck after a bad key | `docker compose -f compose.tailnet.yml logs tailscale` shows why (expired key, or HTTPS certificates not enabled); fix it, then `down -v` and start again |
 

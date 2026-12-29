@@ -1,14 +1,14 @@
-# nlziet-local-gateway
+# TVtolk
 
-A translation layer between what NLZiet offers and the formats IPTV players
-understand. NLZiet's own API goes in, and Xtream, M3U and XMLTV come out.
+*Tolk* is Dutch for interpreter. TVtolk is a translation layer between what
+NLZiet offers and the formats IPTV players understand. NLZiet's own API goes in, and Xtream, M3U and XMLTV come out.
 
 Watch your own NLZiet subscription in **Kodi**, **OTT Navigator**, **Prysm**,
 **OpenTV**, **IPTVnator** or Chrome/Edge: live TV, the guide, films and series,
 via Xtream or M3U + XMLTV. TiviMate, IPTV Smarters and VLC have no Widevine
 support, so they can list channels but not play them (see the app table below).
 
-![How it works: NLZiet, nlzietd and your TV](docs/screenshots/schematic.png)
+![How it works: NLZiet, TVtolk and your TV](docs/screenshots/schematic.png)
 
 In OpenTV on Android TV, through the Xtream login:
 
@@ -18,7 +18,7 @@ In OpenTV on Android TV, through the Xtream login:
 | **Films** | **Series** |
 | ![OpenTV films](docs/screenshots/opentv-films.jpg) | ![OpenTV series](docs/screenshots/opentv-series.jpg) |
 
-`nlzietd` is a small NLZiet gateway for the machines on your own network. It
+`tvtolk` is a small NLZiet gateway for the machines on your own network. It
 logs in with your own account, finds what is on a channel right now, and serves
 the pieces a player needs to play it:
 
@@ -37,7 +37,7 @@ the pieces a player needs to play it:
 ```
 
 **Nothing here decrypts anything.** There is no key handling in this tree. The
-player owns the CDM; nlzietd hands it a manifest, a licence URL and a stream of
+player owns the CDM; TVtolk hands it a manifest, a licence URL and a stream of
 bytes. A change that needs keys is a change in the wrong direction.
 
 Not affiliated with NLZiet. It plays the subscription you already pay for, on
@@ -90,15 +90,15 @@ scan it, log in, and the channel list appears. See
 Pair this machine once, so the daemon has a session that renews itself:
 
 ```
-python -m nlzietd login
+python -m tvtolk login
 ```
 
 Then start it. The https listener is optional: add
-`NLZIETD_TLS_CERT`/`NLZIETD_TLS_KEY` only when browsers on *other* machines
+`TVTOLK_TLS_CERT`/`TVTOLK_TLS_KEY` only when browsers on *other* machines
 need it — see [QUICKSTART.md](QUICKSTART.md) for the three ways to get https:
 
 ```
-python -m nlzietd
+python -m tvtolk
 ```
 
 You can also skip the command: start it unpaired and open the page, or point a
@@ -108,7 +108,7 @@ is no password to put in an environment variable or a config file.
 
 For the playlist to be a **video** channel rather than just a QR thumbnail,
 install ffmpeg (`winget install Gyan.FFmpeg` on Windows) so it is on `PATH`, or
-point `NLZIETD_FFMPEG` at the executable. It is optional: without it the
+point `TVTOLK_FFMPEG` at the executable. It is optional: without it the
 pairing entry still shows the code and its QR as an image. See
 [the pairing channel](#the-pairing-channel).
 
@@ -116,21 +116,21 @@ Then open `https://<this-machine>:8443/` from a machine on the same LAN or
 tailnet — see [browser playback](#browser-playback-needs-https) for why the
 https URL and not the http one. Kodi uses the plain http port, below.
 
-`NLZIETD_PORT` changes the http port, `NLZIETD_TLS_PORT` the https one,
-`NLZIETD_STATE` the state directory.
+`TVTOLK_PORT` changes the http port, `TVTOLK_TLS_PORT` the https one,
+`TVTOLK_STATE` the state directory.
 
 | variable | default | meaning |
 | --- | --- | --- |
 | `NLZIET_PROFILE` | first profile | profile id the streams are attributed to |
-| `NLZIETD_HOST` | `0.0.0.0` | bind address (LAN/tailnet on purpose, do not expose publicly) |
-| `NLZIETD_PORT` | `8099` | listen port (http, for Kodi and for localhost in a browser) |
-| `NLZIETD_TLS_CERT` | – | certificate chain, PEM; enables the https listener |
-| `NLZIETD_TLS_KEY` | – | private key, PEM |
-| `NLZIETD_TLS_PORT` | `8443` | listen port for https |
-| `NLZIETD_STATE` | `nlzietd/state` | token file and catalogue cache |
-| `NLZIETD_FFMPEG` | `ffmpeg` on `PATH` | encoder for the pairing video channel; absent means QR-image fallback |
-| `NLZIETD_DEBUG` | `1` | enables `/api/ticket/<ch>` |
-| `NLZIETD_LOG` | `0` | one line per request (paths without the `hdntl` token) |
+| `TVTOLK_HOST` | `0.0.0.0` | bind address (LAN/tailnet on purpose, do not expose publicly) |
+| `TVTOLK_PORT` | `8099` | listen port (http, for Kodi and for localhost in a browser) |
+| `TVTOLK_TLS_CERT` | – | certificate chain, PEM; enables the https listener |
+| `TVTOLK_TLS_KEY` | – | private key, PEM |
+| `TVTOLK_TLS_PORT` | `8443` | listen port for https |
+| `TVTOLK_STATE` | `tvtolk/state` | token file and catalogue cache |
+| `TVTOLK_FFMPEG` | `ffmpeg` on `PATH` | encoder for the pairing video channel; absent means QR-image fallback |
+| `TVTOLK_DEBUG` | `1` | enables `/api/ticket/<ch>` |
+| `TVTOLK_LOG` | `0` | one line per request (paths without the `hdntl` token) |
 
 The token file holds a bearer token for your account. It is written `0600`
 where the OS supports it. Do not share the state directory.
@@ -162,8 +162,8 @@ every device on the tailnet can verify it:
 
 ```
 tailscale cert --cert-file state/tls/live.crt --key-file state/tls/live.key <machine>.<tailnet>.ts.net
-set NLZIETD_TLS_CERT=state\tls\live.crt
-set NLZIETD_TLS_KEY=state\tls\live.key
+set TVTOLK_TLS_CERT=state\tls\live.crt
+set TVTOLK_TLS_KEY=state\tls\live.key
 ```
 
 Those certificates last 90 days; re-run `tailscale cert` (same filenames) and
@@ -213,7 +213,7 @@ session silently and no password is ever stored.
 ### Pairing
 
 ```
-python -m nlzietd login
+python -m tvtolk login
 ```
 
 It prints a code and a link like `https://id.nlziet.nl/device?user_code=…`. Open
@@ -277,7 +277,7 @@ The card is encoded once per code (about five seconds of CPU, ~1.7 MB for a ten
 minute clip) and cached; every player on the network then gets the same bytes.
 ffmpeg is the only thing here that is not in the Python standard library:
 
-* **With ffmpeg** — on `PATH`, or set with `NLZIETD_FFMPEG` — the M3U entry
+* **With ffmpeg** — on `PATH`, or set with `TVTOLK_FFMPEG` — the M3U entry
   points at `/pair/stream.m3u8`, with `#KODIPROP:...manifest_type=hls` for Kodi.
   No `license_key`: this channel has no DRM.
 * **Without it** — the same entry points at `/pair/qr.png` and the code stays in
@@ -317,16 +317,16 @@ details are still worth knowing:
   token is dead, `has_refresh` says whether silent renewal is possible at all,
   and `can_relogin` repeats that for a monitor.
 
-Running it unattended: pair once with `python -m nlzietd login`, then a wrapper
+Running it unattended: pair once with `python -m tvtolk login`, then a wrapper
 next to a Scheduled Task only needs the TLS variables (plus `NLZIET_PROFILE`
 if you want a specific profile) — no credentials anywhere:
 
 ```bat
 @echo off
-set NLZIETD_TLS_CERT=C:\nlzietd\state\tls\live.crt
-set NLZIETD_TLS_KEY=C:\nlzietd\state\tls\live.key
-cd /d C:\nlzietd
-python -m nlzietd
+set TVTOLK_TLS_CERT=C:\tvtolk\state\tls\live.crt
+set TVTOLK_TLS_KEY=C:\tvtolk\state\tls\live.key
+cd /d C:\tvtolk
+python -m tvtolk
 ```
 
 ## Kodi: the non-browser player that works
@@ -426,7 +426,7 @@ Apps without a Widevine CDM (TiviMate, VLC, ...) show the catalogue but cannot
 play it.
 
 **API budget.** The catalogue (~30 calls) is synced once a day and kept in
-`<state>/nlzietd.db` together with the guide; a series' episodes are fetched
+`<state>/tvtolk.db` together with the guide; a series' episodes are fetched
 when someone opens it, at most once a day. Players read the stored copy, so
 browsing costs NLZiet nothing; only starting playback does (one handshake).
 
@@ -443,13 +443,13 @@ real channels: they are Widevine-protected and VLC has no CDM. For those, use
 Kodi as above, or open `http://localhost:8099/` in Chrome/Edge — `localhost`
 is a secure context, so EME works there without the https listener.
 
-`nlzietd/tools/m3u_player.py` is a dependency-free checker for the playlist
+`tvtolk/tools/m3u_player.py` is a dependency-free checker for the playlist
 itself; it parses `#EXTINF`/`#KODIPROP` lines rather than assuming one channel:
 
 ```
-python -m nlzietd.tools.m3u_player --list
-python -m nlzietd.tools.m3u_player --check
-python -m nlzietd.tools.m3u_player --play 1
+python -m tvtolk.tools.m3u_player --list
+python -m tvtolk.tools.m3u_player --check
+python -m tvtolk.tools.m3u_player --play 1
 ```
 
 `--play` launches VLC (or `ffplay`) for entries that do not need a CDM, and
@@ -462,7 +462,7 @@ The suite is plain standard-library `unittest`: no pytest, no network, and no
 ffmpeg (the encoder is replaced by a fake runner). From the repository root:
 
 ```
-python -m unittest discover -s nlzietd/tests -t .
+python -m unittest discover -s tvtolk/tests -t .
 ```
 
 109 tests cover the layer boundaries, token renewal, manifest rewriting, the
@@ -483,15 +483,15 @@ docker compose logs -f
 ```
 
 * `http://localhost:8099/playlist.m3u` — Kodi and M3U players. If those host
-  ports are already taken, set `NLZIETD_HTTP_PORT` / `NLZIETD_HTTPS_PORT`
+  ports are already taken, set `TVTOLK_HTTP_PORT` / `TVTOLK_HTTPS_PORT`
   before `docker compose up` (see the comments in `docker-compose.yml`).
 * Browsers still need https for EME. Put a trusted certificate in the state
-  volume (`/state/tls/`), uncomment `NLZIETD_TLS_CERT`/`NLZIETD_TLS_KEY` in
+  volume (`/state/tls/`), uncomment `TVTOLK_TLS_CERT`/`TVTOLK_TLS_KEY` in
   `docker-compose.yml`, and browse to the name on the certificate on port 8443.
 * Tokens live in the named volume `state`. `docker compose down` keeps it;
   `docker compose down -v` deletes it and you have to pair again.
 * A fresh container has no session, so the playlist shows the pairing channel.
-  Pair with `docker compose exec nlzietd python -m nlzietd login`, or just open
+  Pair with `docker compose exec tvtolk python -m tvtolk login`, or just open
   the playlist or the page and scan the QR.
 * The container runs as uid 10001. If you replace the volume with a host bind
   mount, that directory has to be writable by uid 10001.
@@ -525,9 +525,9 @@ For a headless box, pass an auth key instead and skip the link:
 
 Serve terminates TLS with a certificate Tailscale provisions and renews for
 the node's MagicDNS name, so browsers get a secure context (EME/Widevine)
-without any `NLZIETD_TLS_CERT`/`KEY` in the daemon. It preserves the original
+without any `TVTOLK_TLS_CERT`/`KEY` in the daemon. It preserves the original
 `Host` header and sets `x-forwarded-proto: https`, which is exactly what
-nlzietd uses to build the manifest and playlist URLs. The M3U on the tailnet is
+TVtolk uses to build the manifest and playlist URLs. The M3U on the tailnet is
 then `https://<node-name>.<your-tailnet>.ts.net/playlist.m3u`.
 
 Notes worth knowing:
@@ -576,7 +576,7 @@ one of them just prints instead of drawing.
 ## Limits, honestly
 
 - The paired session can be revoked from your NLZiet device list at any time;
-  that is their feature, not a bug here. Recovery is one `python -m nlzietd
+  that is their feature, not a bug here. Recovery is one `python -m TVtolk
   login`.
 - Refresh tokens rotate: the daemon writes the new one atomically after each
   renewal. Kill it in the millisecond between the exchange and the write and you
