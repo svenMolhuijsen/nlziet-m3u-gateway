@@ -57,7 +57,7 @@ asks to change or stop something, this project will follow that.
 
 **Use at your own risk.** NLZiet can limit or block any account at its own
 discretion. If that happens to yours, the author is not responsible. The software
-comes as-is, without any warranty.
+comes as-is, without any warranty, under the [MIT licence](LICENSE).
 
 **Start here:** [QUICKSTART.md](QUICKSTART.md) — four independent ways to run
 it: Docker or Python, each with or without Tailscale. Pick the one that fits
