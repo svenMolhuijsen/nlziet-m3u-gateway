@@ -165,6 +165,23 @@ PLAYER_PAGE = """<!doctype html>
   .warnbox strong { color: var(--text); }
   .warnbox code { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: .05rem .35rem;
                   font: .82rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); }
+  .schemafig { margin: 1rem 0 0; background: radial-gradient(600px 220px at 50% 40%, #1a2030, var(--panel));
+               border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .8rem .9rem; }
+  .schema { width: 100%; height: auto; display: block; }
+  .schema text { font-family: inherit; }
+  .schema .lb { fill: var(--text); font-weight: 700; font-size: 17px; }
+  .schema .sub { fill: var(--faint); font-size: 13px; }
+  .schema .fl { fill: var(--muted); font-size: 13px; }
+  .schema .ic { fill: #1d2b4a; font-weight: 800; font-size: 13px; }
+  .schema .flow { fill: none; stroke: #ffb547; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 12;
+                  animation: flow 1.4s linear infinite; opacity: .9; }
+  .schema .flow.back { stroke: #4f7bd9; animation-direction: reverse; }
+  .schema .flow.out { stroke: #5ad08a; }
+  .schema .led { animation: blink 1.6s ease-in-out infinite; }
+  @keyframes flow { to { stroke-dashoffset: -28; } }
+  @keyframes blink { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .schema .flow, .schema .led { animation: none; } }
+  .schemafig figcaption { color: var(--muted); font-size: .86rem; margin-top: .3rem; text-align: center; }
   /* -- pairing card ------------------------------------------------------- */
   /* Read from a sofa: big code, big QR, three short steps. */
   #pairing { grid-column: 1 / -1; display: grid; place-items: center; padding: 2rem 0 3rem; }
@@ -294,6 +311,7 @@ PLAYER_PAGE = """<!doctype html>
     <section class="hello">
       <h2 data-i18n="t9">Gelukt, NLZiet is gekoppeld</h2>
       <p data-i18n="t10">Rechts speelt een voorbeeld zonder geluid. Hieronder zet je in drie stappen je eigen tv-app of speler op.</p>
+      <figure class="schemafig"><svg class="schema" viewBox="0 60 900 235" role="img" aria-label="Schema: NLZiet, deze server en je apps"><defs><linearGradient id="gTopBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7bd9"/><stop offset="1" stop-color="#2f4f9e"/></linearGradient><linearGradient id="gTopOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb547"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient><linearGradient id="gScreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6a3d"/><stop offset=".55" stop-color="#7a3fd1"/><stop offset="1" stop-color="#2f4f9e"/></linearGradient></defs><ellipse cx="150" cy="216" rx="92" ry="16" fill="#000" opacity=".35"/><ellipse cx="450" cy="216" rx="100" ry="16" fill="#000" opacity=".35"/><ellipse cx="760" cy="216" rx="104" ry="16" fill="#000" opacity=".35"/><polygon points="89.4,187.0 150.0,222.0 150.0,196.0 89.4,161.0" fill="#1d2b4a"/><polygon points="210.6,187.0 150.0,222.0 150.0,196.0 210.6,161.0" fill="#253764"/><polygon points="150.0,126.0 210.6,161.0 150.0,196.0 89.4,161.0" fill="url(#gTopBlue)"/><path transform="translate(0.0,11.0)" d="M118 150 q-2 -22 22 -24 q8 -20 30 -12 q20 -8 26 12 q20 2 16 24 z" fill="#e8eaed" opacity=".95"/><text x="150.0" y="157.0" class="ic" text-anchor="middle">NL</text><polygon points="382.5,183.0 450.0,222.0 450.0,152.0 382.5,113.0" fill="#3a2117"/><polygon points="517.5,183.0 450.0,222.0 450.0,152.0 517.5,113.0" fill="#4c2a1b"/><polygon points="450.0,74.0 517.5,113.0 450.0,152.0 382.5,113.0" fill="url(#gTopOrange)"/><line x1="507.2" y1="139.0" x2="493.3" y2="147.0" stroke="#ffb547" stroke-width="3" stroke-linecap="round" opacity=".85"/><circle cx="505.4" cy="160.0" r="3" fill="#5ad08a" class="led" style="animation-delay:0.0s"/><line x1="488.1" y1="150.0" x2="474.2" y2="158.0" stroke="#ffb547" stroke-width="3" stroke-linecap="round" opacity=".85"/><circle cx="486.4" cy="171.0" r="3" fill="#5ad08a" class="led" style="animation-delay:0.4s"/><line x1="469.1" y1="161.0" x2="455.2" y2="169.0" stroke="#ffb547" stroke-width="3" stroke-linecap="round" opacity=".85"/><circle cx="467.3" cy="182.0" r="3" fill="#5ad08a" class="led" style="animation-delay:0.8s"/><polygon points="708.0,177.0 786.0,222.0 786.0,210.0 708.0,165.0" fill="#161b22"/><polygon points="837.9,192.0 786.0,222.0 786.0,210.0 837.9,180.0" fill="#1d232c"/><polygon points="760.0,135.0 837.9,180.0 786.0,210.0 708.0,165.0" fill="#2a313c"/><polygon points="761.7,144.0 813.7,174.0 813.7,112.0 761.7,82.0" fill="#0b0d10" stroke="#3a4554" stroke-width="2"/><polygon points="765.2,142.0 810.2,168.0 810.2,114.0 765.2,88.0" fill="url(#gScreen)"/><polygon points="794.6,193.0 782.5,200.0 782.5,174.0 794.6,167.0" fill="#0b0d10" stroke="#3a4554" stroke-width="2"/><path d="M222 162 C 300 112, 340 112, 398 148" class="flow"/><path d="M398 174 C 330 194, 290 194, 222 180" class="flow back"/><path d="M520 156 C 600 106, 640 106, 700 150" class="flow out"/><text x="150" y="262" class="lb" text-anchor="middle" data-i18n="sv0">NLZiet</text><text x="150" y="280" class="sub" text-anchor="middle" data-i18n="sv1">jouw abonnement</text><text x="450" y="262" class="lb" text-anchor="middle" data-i18n="sv2">nlzietd</text><text x="450" y="280" class="sub" text-anchor="middle" data-i18n="sv3">deze server, bij jou thuis</text><text x="760" y="262" class="lb" text-anchor="middle" data-i18n="sv4">Jouw apps</text><text x="760" y="280" class="sub" text-anchor="middle" data-i18n="sv5">tv, telefoon, browser</text><text x="310" y="110" class="fl" text-anchor="middle" data-i18n="sv6">inlog + versleutelde stream</text><text x="610" y="104" class="fl" text-anchor="middle" data-i18n="sv7">zenders, gids, films</text></svg><figcaption data-i18n="svcap">nlzietd logt één keer in bij NLZiet en geeft de zenders, de gids en de films door aan je apps. De stream blijft versleuteld: alleen je app ontsleutelt hem, met Widevine.</figcaption></figure>
     </section>
 
     <section class="step">
@@ -408,7 +426,7 @@ PLAYER_PAGE = """<!doctype html>
 // Dutch when the system language is Dutch, English otherwise; the NL/EN
 // button overrides it and the choice is remembered in this browser.
 const EN = {
-"t0": "All apps", "cp": "Copy",
+"t0": "All apps", "sv0": "NLZiet", "sv1": "your subscription", "sv2": "nlzietd", "sv3": "this server, at your home", "sv4": "Your apps", "sv5": "TV, phone, browser", "sv6": "login + encrypted stream", "sv7": "channels, guide, films", "svcap": "nlzietd signs in to NLZiet once and passes the channels, guide and films on to your apps. The stream stays encrypted: only your app decrypts it, with Widevine.", "cp": "Copy",
 "t1": "Link nlzietd to NLZiet",
 "t2": "<b>1</b><span>Scan the QR code with your phone, or open <strong>id.nlziet.nl/device</strong>.</span>",
 "t3": "<b>2</b><span>Sign in with your <strong>NLZiet account</strong>.</span>",
