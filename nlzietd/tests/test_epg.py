@@ -205,3 +205,38 @@ class EpgRouteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EpgRowCacheTests(unittest.TestCase):
+    """Rebuilding the document only re-asks NLZiet for stale days."""
+
+    def test_rebuild_reuses_fresh_days(self):
+        from nlzietd.web import epg as epg_mod
+
+        calls: list[tuple[str, str]] = []
+
+        class Api:
+            def epg(self, access, cid, date):
+                calls.append((cid, date))
+                return []
+
+        class Cat:
+            def channels(self):
+                return {"npo1": Channel("npo1", "npo1", "NPO 1", 1, "", True)}
+
+        class Session:
+            def token(self, force=False):
+                return "t"
+
+        now = [1_000_000.0]
+        svc = epg_mod.EpgService(api=Api(), catalogue=Cat(), session=Session(),
+                                 days=3, clock=lambda: now[0])
+        svc.xmltv()
+        self.assertEqual(len(calls), 3)
+        now[0] += epg_mod.DOC_TTL + 1          # document stale, rows fresh
+        svc.xmltv()
+        self.assertEqual(len(calls), 3)
+        now[0] += epg_mod.TODAY_TTL            # today stale, later days fresh
+        svc.xmltv()
+        self.assertEqual(len(calls), 4)
+

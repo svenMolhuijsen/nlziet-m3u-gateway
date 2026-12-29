@@ -43,6 +43,14 @@ DOC_TTL = 2 * 3600
 # a few hundred KB of XML, gzip-friendly and well within a TV's appetite).
 DEFAULT_DAYS = 3
 
+# Rows are cached per (channel, day) underneath the document, so a document
+# rebuild only asks NLZiet for days that went stale. Today's schedule can still
+# move (a news special, an overrun); tomorrow's almost never does. With these
+# lifetimes a guide that players keep asking for costs about 380 calls a day
+# instead of ~1,400 (114 per rebuild, every DOC_TTL).
+TODAY_TTL = 4 * 3600
+LATER_TTL = 12 * 3600
+
 
 def _xmltv_time(iso: str) -> str:
     """ISO-8601-with-offset -> XMLTV's `YYYYMMDDHHMMSS +0100`.
@@ -77,6 +85,7 @@ class EpgService:
         self._clock = clock
         self._lock = threading.Lock()
         self._cache: tuple[float, str] | None = None
+        self._rows: dict[tuple[str, str], tuple[float, list[EpgEntry]]] = {}
 
     def xmltv(self, force: bool = False) -> str:
         """The full guide as an XMLTV document, cached for `DOC_TTL`.
@@ -121,13 +130,26 @@ class EpgService:
         # days overlap at midnight and the API returns the boundary programme
         # in both days' responses.
         seen: set[tuple[str, str]] = set()
+        now = self._clock()
+        # Days that scrolled out of the window are dropped, so the row cache
+        # never grows past channels * days.
+        self._rows = {k: v for k, v in self._rows.items() if k[1] in dates}
         for cid, ch in channels.items():
             for date in dates:
-                try:
-                    entries = self._api.epg(access, cid, date)
-                except Exception as err:  # noqa: BLE001 - one channel/day gap, not fatal
-                    print(f"epg: {cid} {date} skipped: {err}", flush=True)
-                    continue
+                ttl = TODAY_TTL if date == dates[0] else LATER_TTL
+                cached = self._rows.get((cid, date))
+                if cached and cached[0] + ttl > now:
+                    entries = cached[1]
+                else:
+                    try:
+                        entries = self._api.epg(access, cid, date)
+                    except Exception as err:  # noqa: BLE001 - one channel/day gap, not fatal
+                        print(f"epg: {cid} {date} skipped: {err}", flush=True)
+                        if not cached:
+                            continue
+                        entries = cached[1]  # a stale day beats an empty one
+                    else:
+                        self._rows[(cid, date)] = (now, entries)
                 for e in entries:
                     key = (cid, e.start)
                     if key in seen:
