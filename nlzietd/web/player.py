@@ -444,6 +444,20 @@ SETUP_PAGE = """<!doctype html>
      (a Tailscale <code>*.ts.net</code> name). Widevine in a browser needs
      https or localhost.</p>
 
+  <h2>Films and series (Xtream)</h2>
+  <p>NLZiet's on-demand films, series and programmes come as an Xtream login.
+     Add it as a second source next to the M3U (the M3U stays the one for live
+     TV): choose <em>Xtream Codes</em> / <em>Xtream login</em> in the app.</p>
+  <div class="row">
+    <span class="url" id="xtream"></span>
+    <button data-copy="xtream">Copy</button>
+  </div>
+  <p class="note">Server: the address above. Username and password: anything
+     you like (for example <code>nlziet</code> / <code>nlziet</code>); this
+     gateway has no accounts of its own. Works in OpenTV (Android TV) and in
+     browser players that read the licence from the manifest, such as
+     IPTVnator. Apps without Widevine show the list but cannot play it.</p>
+
   <h2>Which apps can play the channels?</h2>
   <p>The TV channels are Widevine-protected. An app plays them only if it has a
      Widevine CDM <em>and</em> reads the DRM lines in the playlist. The pairing
@@ -467,6 +481,7 @@ SETUP_PAGE = """<!doctype html>
   const origin = location.origin;
   document.getElementById('m3u').textContent = origin + '/playlist.m3u';
   document.getElementById('home').textContent = origin + '/';
+  document.getElementById('xtream').textContent = origin;
   for (const btn of document.querySelectorAll('button[data-copy]')) {
     btn.addEventListener('click', async () => {
       const text = document.getElementById(btn.dataset.copy).textContent;

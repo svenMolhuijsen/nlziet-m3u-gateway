@@ -339,6 +339,41 @@ VLC for Android have no Widevine path here and will only show the pairing
 channel. See [QUICKSTART.md](QUICKSTART.md#android-tv-apps-in-the-living-room)
 for the full list and the Widevine L1/L3 device caveats.
 
+## Films and series: the Xtream login
+
+NLZiet's on-demand catalogue (films, series with seasons and episodes,
+programmes) is served as an **Xtream Codes API** at `/player_api.php`. That is
+the format IPTV apps use for their "Films" and "Series" screens; an M3U only
+gives them channels. Live TV is not in it (`get_live_*` return empty lists):
+keep the M3U for live, add the Xtream login as a second source.
+
+In the app, add an **Xtream** source with:
+
+| field | value |
+| --- | --- |
+| Server | `http://<this-machine>:8099` or your https Tailscale URL |
+| Username / password | anything, e.g. `nlziet` / `nlziet` (not checked) |
+
+The `.php` is only the path players ask for; it is answered by Python here.
+
+**DRM.** Xtream has no field for a licence server, and NLZiet's titles are
+Widevine. Two things fill the gap:
+
+* every VOD manifest gets a `dashif:Laurl` element naming
+  `/vod/licence/<id>`, which Shaka-based browser players (IPTVnator) pick up
+  on their own;
+* for **OpenTV** (User-Agent `OpenTV/...`) the `container_extension` is
+  `mpd|opentv-license-type=com.widevine.alpha&opentv-license-key=<url>`,
+  the address suffix OpenTV reads its licence from. Other apps get `mpd`.
+
+Apps without a Widevine CDM (TiviMate, VLC, ...) show the catalogue but cannot
+play it.
+
+**API budget.** The catalogue (~30 calls) is synced once a day and kept in
+`<state>/nlzietd.db` together with the guide; a series' episodes are fetched
+when someone opens it, at most once a day. Players read the stored copy, so
+browsing costs NLZiet nothing; only starting playback does (one handshake).
+
 ## Testing locally
 
 To see the playlist behave the way a TV sees it, open the whole M3U in VLC:

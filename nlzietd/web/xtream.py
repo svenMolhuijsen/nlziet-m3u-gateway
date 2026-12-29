@@ -3,15 +3,18 @@
 Why Xtream: it is how IPTV players browse films and series. An M3U can list
 titles, but players treat M3U entries as channels; the "Films" and "Series"
 screens with posters, seasons and episodes are fed by this API in OpenTV,
-IPTVnator, TiviMate and the rest. Live TV is deliberately left out
-(`get_live_*` answer empty lists): it already works through the M3U, where the
-`#KODIPROP` lines carry the Widevine licence, and Xtream has no field for that.
+IPTVnator, TiviMate and the rest. For live TV the M3U stays the reliable
+route: its `#KODIPROP` lines carry the Widevine licence, and Xtream has no
+field for that.
 
 The DRM problem, and the two ways round it:
 
 * Xtream has no DRM field, but a film still needs a licence server.
 * The manifest carries one (`dashif:Laurl`, added by the transport), which is
   enough for Shaka-based browser players.
+* Live channels are listed too, with `/get.php` (the M3U, DRM lines
+  included) and `/xmltv.php` (the guide) like any Xtream panel; see
+  `handle` for what live playback through the Xtream path can and cannot do.
 * OpenTV reads a licence from the stream address itself: everything after a
   `|` as `opentv-license-type` / `opentv-license-key`. It builds the address
   as `/movie/<user>/<pass>/<id>.<container_extension>`, so for OpenTV the
@@ -25,7 +28,9 @@ exist because the Xtream URL format has slots for them.
 
 from __future__ import annotations
 
+import base64
 import datetime
+import time
 import urllib.parse
 
 from ..services.vod import SeriesInfo, VodService, VodTitle
@@ -64,6 +69,40 @@ def _clock(seconds: int) -> str:
 
 def _year(iso: str) -> str:
     return iso[:10] if len(iso) >= 10 else ""
+
+
+def _ts(iso: str) -> float:
+    try:
+        return datetime.datetime.fromisoformat(iso).timestamp()
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _b64(text: str) -> str:
+    # Xtream panels send guide text base64-encoded; clients decode it.
+    return base64.b64encode(text.encode("utf-8")).decode("ascii")
+
+
+def _listing(index: int, channel_id: str, entry, now: float) -> dict:
+    start, stop = _ts(entry.start), _ts(entry.end)
+    local = lambda t: datetime.datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M:%S")  # noqa: E731
+    description = entry.description
+    if entry.subtitle and entry.subtitle != entry.title:
+        description = f"{entry.subtitle}\n{description}" if description else entry.subtitle
+    return {
+        "id": str(index),
+        "epg_id": channel_id,
+        "title": _b64(entry.title),
+        "lang": "nl",
+        "start": local(start),
+        "end": local(stop),
+        "description": _b64(description),
+        "channel_id": channel_id,
+        "start_timestamp": str(int(start)),
+        "stop_timestamp": str(int(stop)),
+        "now_playing": 1 if start <= now < stop else 0,
+        "has_archive": 0,
+    }
 
 
 def _categories(rows: list[tuple[int, str]]) -> list[dict]:
@@ -139,19 +178,55 @@ def handle(
     host: str,
     scheme: str,
     user_agent: str,
+    channels: list | None = None,
+    epg=None,
 ):
-    """Answer one `player_api.php` call. Returns JSON-ready data."""
+    """Answer one `player_api.php` call. Returns JSON-ready data.
+
+    `channels` (catalogue order) turns on the live part. Live playback goes
+    through `/live/...`, which answers with the channel's DASH manifest - the
+    licence URL inside it as `dashif:Laurl` - whatever extension the player
+    asked for. Browser players built on Shaka follow it; players that trust
+    the extension (`.ts`) will not, and keep using the M3U for live.
+    """
 
     def arg(name: str) -> str | None:
         values = query.get(name)
         return values[0] if values else None
 
     action = arg("action")
-    if not action:
+    # No action is the classic login call; `get_account_info` and
+    # `get_profile` are the names newer clients (IPTVnator) try first.
+    if not action or action in ("get_account_info", "get_profile"):
         return account(arg("username") or "", arg("password") or "", host, scheme)
 
-    if action in ("get_live_categories", "get_live_streams"):
-        return []
+    if action == "get_live_categories":
+        return [] if channels is None else [
+            {"category_id": str(vod.live_category()), "category_name": "NLZiet", "parent_id": 0}
+        ]
+    if action == "get_live_streams":
+        if channels is None:
+            return []
+        category = str(vod.live_category())
+        return [
+            {
+                "num": ch.number or i,
+                "name": ch.name,
+                "stream_type": "live",
+                "stream_id": vod.live_num(ch.id),
+                "stream_icon": ch.logo,
+                # Matches the channel ids in /xmltv.php, so the guide lines up.
+                "epg_channel_id": ch.id,
+                "added": "0",
+                "category_id": category,
+                "category_ids": [int(category)],
+                "custom_sid": "",
+                "tv_archive": 0,
+                "direct_source": "",
+                "tv_archive_duration": 0,
+            }
+            for i, ch in enumerate(channels, start=1)
+        ]
     if action == "get_vod_categories":
         return _categories(vod.movie_categories())
     if action == "get_series_categories":
@@ -228,7 +303,19 @@ def handle(
         return series_info(info, base, user_agent)
 
     if action in ("get_short_epg", "get_simple_data_table"):
-        return {"epg_listings": []}
+        num = _int(arg("stream_id"))
+        channel_id = vod.live_channel(num) if num is not None else None
+        if epg is None or channel_id is None:
+            return {"epg_listings": []}
+        entries = epg.listings(channel_id)
+        now = time.time()
+        if action == "get_short_epg":
+            # What is on now and next: drop what has ended, keep `limit`.
+            entries = [e for e in entries if _ts(e.end) > now]
+            entries = entries[: _int(arg("limit")) or 4]
+        return {"epg_listings": [
+            _listing(i, channel_id, e, now) for i, e in enumerate(entries, start=1)
+        ]}
     return []
 
 

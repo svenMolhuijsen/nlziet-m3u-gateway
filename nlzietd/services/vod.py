@@ -503,3 +503,20 @@ class VodService:
         if key and key.startswith("title:"):
             return key[len("title:"):]
         return None
+
+    # -- live channels, for the Xtream view ---------------------------------
+
+    def live_num(self, channel_id: str) -> int:
+        """A stable Xtream `stream_id` for a live channel (same id map)."""
+        num = self._ids.num(f"live:{channel_id}")
+        self._ids.flush()
+        return num
+
+    def live_category(self) -> int:
+        return self.live_num("__category__")
+
+    def live_channel(self, num: int) -> str | None:
+        key = self._ids.key(num)
+        if key and key.startswith("live:"):
+            return key[len("live:"):]
+        return None

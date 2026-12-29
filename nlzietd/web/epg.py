@@ -113,6 +113,30 @@ class EpgService:
         """Refresh guide rows past their lifetime and rebuild the document."""
         self.xmltv(force=True)
 
+    def listings(self, channel_id: str) -> list[EpgEntry]:
+        """One channel's stored programmes, in start order.
+
+        For Xtream clients that ask per channel (`get_short_epg`). Reads the
+        same rows the XMLTV document is built from; `xmltv()` makes sure they
+        exist (from the store, or fetched once if never synced), so a player
+        asking per channel costs NLZiet nothing extra.
+        """
+        self.xmltv()
+        with self._lock:
+            rows = [
+                entry
+                for (cid, _date), (_at, entries) in self._rows.items()
+                if cid == channel_id
+                for entry in entries
+            ]
+        seen: set[str] = set()
+        out: list[EpgEntry] = []
+        for entry in sorted(rows, key=lambda e: e.start):
+            if entry.start not in seen:
+                seen.add(entry.start)
+                out.append(entry)
+        return out
+
     def _row(self, cid: str, date: str) -> tuple[float, list[EpgEntry]] | None:
         cached = self._rows.get((cid, date))
         if cached is None and self._store is not None:

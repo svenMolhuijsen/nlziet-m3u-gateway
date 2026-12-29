@@ -431,10 +431,29 @@ def build_router(
         if vod is None:
             return _error(404, "on-demand catalogue disabled")
         base = f"{request.scheme}://{request.host}"
+        try:
+            channels = sorted(catalogue.channels().values(), key=lambda c: c.number)
+        except Exception:  # noqa: BLE001 - the catalogue may be unreachable; VOD still answers
+            channels = None
         return _json(xtream.handle(
             vod, request.query, base, request.host, request.scheme,
-            request.user_agent,
+            request.user_agent, channels=channels, epg=epg,
         ))
+
+    def xtream_live(request, match):
+        # `/live/<user>/<pass>/<num>.<ext>`: the player picked the extension
+        # (ts, m3u8), but what it gets is the channel's DASH manifest with the
+        # licence URL inside - the only form NLZiet's live TV comes in.
+        if vod is None:
+            return _error(404, "on-demand catalogue disabled")
+        channel_id = vod.live_channel(int(match.group("num")))
+        if channel_id is None:
+            return _error(404, "unknown channel", num=match.group("num"))
+        base = f"{request.scheme}://{request.host}"
+        return transport.manifest(
+            channel_id, f"{base}/seg/{channel_id}/",
+            licence_url=f"{base}/licence/{channel_id}",
+        )
 
     def vod_manifest(request, match):
         # `/movie/<user>/<pass>/<num>.mpd`, `/series/...` and `/vod/manifest/`
@@ -461,6 +480,11 @@ def build_router(
         )
 
     router.add("GET", r"/player_api\.php", player_api)
+    # Classic Xtream panel scripts: the playlist and the guide under the names
+    # Xtream clients ask for. Same documents as /playlist.m3u and /epg.xml.
+    router.add("GET", r"/get\.php", m3u)
+    router.add("GET", r"/xmltv\.php", epg_xml)
+    router.add("GET", r"/live/[^/]+/[^/]+/(?P<num>\d+)\.[A-Za-z0-9]+.*", xtream_live)
     router.add("GET", r"/(?:movie|series)/[^/]+/[^/]+/(?P<num>\d+)\.mpd.*", vod_manifest)
     router.add("GET", r"/vod/manifest/(?P<num>\d+)\.mpd", vod_manifest)
     router.add("GET", r"/vod/seg/(?P<num>\d+)/(?P<rest>.+)", vod_segment)
